@@ -22,13 +22,13 @@
     "phaser": "^3.90.0"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@types/node": "^22.20.5",
     "happy-dom": "^21.0.4",
-    "playwright": "1.63.0",
-    "playwright-core": "1.63.0",
-    "vite": "^8.3.7",
-    "vitest": "^5.1.0",
+    "playwright": "1.65.1",
+    "playwright-core": "1.65.1",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   }
