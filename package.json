@@ -1,6 +1,6 @@
 {
   "name": "kitchenquest",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Kitchen Quest — a cooking RPG built with Phaser and TypeScript",
