@@ -4,7 +4,7 @@ import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
 /**
- * Never precached: the worker itself, source maps, dotfiles, and anything under /api or /auth (the sign-in
+ * Never precached: the worker itself, source maps, dotfiles, and anything under <base>api or <base>auth (the sign-in
  * page must always come from the network; the worker never holds player data, even by accident).
  */
 const EXCLUDE: readonly RegExp[] = [/^sw\.js$/, /\.map$/, /^(api|auth)(\/|$)/, /(^|\/)\./];
@@ -13,14 +13,15 @@ const EXCLUDE: readonly RegExp[] = [/^sw\.js$/, /\.map$/, /^(api|auth)(\/|$)/, /
 const fontStem = (f: string) => f.replace(/-[A-Za-z0-9_-]{8}\.woff2?$/, '');
 
 /**
- * Every file the worker precaches, '/'-prefixed and sorted. Takes bundle and public-dir file names. A `.woff`
- * is dropped when the same font ships as `.woff2`: every browser that runs the worker reads woff2.
+ * Every file the worker precaches, as URL paths under `base` (Vite's base, '/kitchen-quest/'), sorted. Takes bundle and
+ * public-dir file names. A `.woff` is dropped when the same font ships as `.woff2`: every browser that runs the worker
+ * reads woff2.
  */
-export function precacheList(bundleFileNames: string[], publicFiles: string[]): string[] {
+export function precacheList(bundleFileNames: string[], publicFiles: string[], base: string): string[] {
   const all = [...bundleFileNames, ...publicFiles].filter((f) => !EXCLUDE.some((re) => re.test(f)));
   const woff2 = new Set(all.filter((f) => f.endsWith('.woff2')).map(fontStem));
   const kept = all.filter((f) => !(f.endsWith('.woff') && woff2.has(fontStem(f))));
-  return [...new Set(kept.map((f) => `/${f}`))].sort();
+  return [...new Set(kept.map((f) => `${base}${f}`))].sort();
 }
 
 /**
@@ -58,6 +59,7 @@ const VERSION_TOKEN = '__KQ_VERSION__';
  */
 export function kqServiceWorker(): Plugin {
   let publicDir = '';
+  let base = '/';
   let contentVersion: (() => string | null) | null = null;
   return {
     name: 'kq-service-worker',
@@ -65,6 +67,7 @@ export function kqServiceWorker(): Plugin {
     enforce: 'post',
     configResolved(config) {
       publicDir = config.publicDir;
+      base = config.base;
       const api = config.plugins.find((p) => p.name === 'kq-content')?.api as { contentVersion?: () => string | null } | undefined;
       contentVersion = api?.contentVersion ?? null;
     },
@@ -77,11 +80,11 @@ export function kqServiceWorker(): Plugin {
         if (!cv) { this.error('kq-service-worker: the kq-content plugin has not compiled content'); return; }
         const files: string[] = [];
         if (publicDir) walk(publicDir, files);
-        const list = precacheList(Object.keys(bundle), files.map((p) => relative(publicDir, p).split(sep).join('/')));
+        const list = precacheList(Object.keys(bundle), files.map((p) => relative(publicDir, p).split(sep).join('/')), base);
         const html = bundle['index.html'] as (typeof bundle)[string] | undefined;
-        if (!list.includes('/index.html') || html?.type !== 'asset') { this.error('kq-service-worker: index.html is missing from the precache'); return; }
-        const bytes: Record<string, string | Uint8Array> = { '/index.html': html.source, 'sw.js': sw.code };
-        for (const p of files) bytes[`/${relative(publicDir, p).split(sep).join('/')}`] = readFileSync(p);
+        if (!list.includes(`${base}index.html`) || html?.type !== 'asset') { this.error('kq-service-worker: index.html is missing from the precache'); return; }
+        const bytes: Record<string, string | Uint8Array> = { [`${base}index.html`]: html.source, 'sw.js': sw.code };
+        for (const p of files) bytes[`${base}${relative(publicDir, p).split(sep).join('/')}`] = readFileSync(p);
         for (const token of [PRECACHE_TOKEN, VERSION_TOKEN]) {
           if (!sw.code.includes(token)) { this.error(`kq-service-worker: ${token} not found in sw.js`); return; }
         }

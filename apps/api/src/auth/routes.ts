@@ -13,9 +13,9 @@ import {
   deleteSession,
   requireUser,
   SESSION_COOKIE,
-  SESSION_COOKIE_OPTIONS,
   type SessionUser,
 } from './session.js';
+import { sessionCookieOptions } from './cookie.js';
 import { hashToken, isTokenShaped, LOGIN_TOKEN_TTL_MS, newToken } from './tokens.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -44,7 +44,9 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     stopSweeping();
     done();
   });
-  const origin = config.appOrigin.replace(/\/+$/, '');
+  // APP_URL, path included: the link lands on the game's own verify page (`/kitchen-quest/auth/verify`).
+  const appUrl = config.appUrl;
+  const cookieOptions = sessionCookieOptions(config.basePath);
 
   app.post('/auth/request', async (req, reply) => {
     const { email } = RequestBody.parse(req.body);
@@ -72,7 +74,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         createdAt: at,
       });
     });
-    const link = `${origin}/auth/verify?token=${token}`;
+    const link = `${appUrl}/auth/verify?token=${token}`;
     await mailer.send({
       to: email,
       subject: 'Your Kitchen Quest sign-in link',
@@ -132,7 +134,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       return { user, sessionToken };
     });
 
-    reply.setCookie(SESSION_COOKIE, sessionToken, SESSION_COOKIE_OPTIONS);
+    reply.setCookie(SESSION_COOKIE, sessionToken, cookieOptions);
     reply.header('cache-control', 'no-store');
     return { user: { id: user.id, email: user.email } };
   });
@@ -147,7 +149,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     });
     // M7 Step 5 fix round 1 (I1): a sign-out closes every open voice socket of the player.
     if (signedOut) voiceRegistry.closeUser(signedOut, 'signed_out');
-    reply.clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS);
+    reply.clearCookie(SESSION_COOKIE, cookieOptions);
     return reply.status(204).send();
   });
 

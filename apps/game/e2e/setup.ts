@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { build, createServer, preview } from 'vite';
+import { KQ_BASE } from '../build/base';
 import type { TestProject } from 'vitest/node';
 
 declare module 'vitest' {
@@ -24,7 +25,8 @@ export default async function setup({ provide }: TestProject) {
   // Component fixtures (chips, Bureau form) run from source on a dev server, so they never ship in the build.
   const fixtures = await createServer({ root, logLevel: 'warn', configLoader: 'runner', server: { port: FIXTURE_PORT, strictPort: true }, optimizeDeps: { noDiscovery: true } });
   await fixtures.listen();
-  provide('baseUrl', `http://localhost:${PORT}`);
-  provide('fixtureUrl', `http://localhost:${FIXTURE_PORT}`);
+  // Both servers serve the game under its base path, as production does: http://localhost:4173/kitchen-quest/.
+  provide('baseUrl', `http://localhost:${PORT}${KQ_BASE}`);
+  provide('fixtureUrl', `http://localhost:${FIXTURE_PORT}${KQ_BASE}`);
   return async () => { await server.close(); await fixtures.close(); };
 }

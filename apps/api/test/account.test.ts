@@ -590,7 +590,7 @@ describe('DELETE /me', () => {
     const res = await deleteAccount(p.cookie, { confirm: PHRASE });
     expect(res.statusCode).toBe(204);
     const cleared = res.cookies.find((c) => c.name === 'kq_session');
-    expect(cleared).toMatchObject({ value: '', path: '/', httpOnly: true, secure: true, sameSite: 'Lax' });
+    expect(cleared).toMatchObject({ value: '', path: '/kitchen-quest', httpOnly: true, secure: true, sameSite: 'Lax' });
     expect(cleared!.expires!.getTime()).toBeLessThanOrEqual(Date.now());
 
     const byId = await mentions(p.id);

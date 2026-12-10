@@ -101,6 +101,30 @@ describe('loadConfig', () => {
     );
   });
 
+  it('MAILER=sendgrid needs SENDGRID_API_KEY and MAIL_FROM, and keeps the key out of the logged config', () => {
+    expect(() => loadConfig({ ...goodEnv, MAILER: 'sendgrid', MAIL_FROM: 'hi@example.com' })).toThrow(/SENDGRID_API_KEY/);
+    expect(() => loadConfig({ ...goodEnv, MAILER: 'sendgrid', SENDGRID_API_KEY: 'SG.secret' })).toThrow(/MAIL_FROM/);
+    const c = loadConfig({ ...goodEnv, MAILER: 'sendgrid', SENDGRID_API_KEY: 'SG.secret', MAIL_FROM: 'Kitchen Quest <noreply@multiversegames.ai>' });
+    expect([c.mailer, c.sendgridApiKey]).toEqual(['sendgrid', 'SG.secret']);
+    expect(JSON.stringify(c)).not.toContain('SG.secret');
+  });
+
+  it('production refuses MAILER=sendgrid until the mail provider DPA is recorded as signed (P-11)', () => {
+    const prod = { ...goodEnv, NODE_ENV: 'production', MAILER: 'sendgrid', SENDGRID_API_KEY: 'SG.secret', MAIL_FROM: 'noreply@multiversegames.ai' };
+    const register = (status: string) => {
+      const dir = mkdtempSync(join(tmpdir(), 'kq-processors-'));
+      const file = join(dir, 'processors.json');
+      writeFileSync(file, JSON.stringify({ version: 1, processors: [{ id: 'mail-provider', dpa_status: status }] }));
+      return pathToFileURL(file);
+    };
+    // The committed register: the mail provider's DPA is "needed".
+    expect(() => loadConfig(prod)).toThrow(/MAILER: .*SendGrid.*DPA is not signed/);
+    expect(() => loadConfig(prod, { processorsRegister: register('needed') })).toThrow(/MAILER: .*DPA/);
+    expect(loadConfig(prod, { processorsRegister: register('signed') }).mailer).toBe('sendgrid');
+    // Outside production the gate does not apply.
+    expect(loadConfig({ ...prod, NODE_ENV: 'development' }).mailer).toBe('sendgrid');
+  });
+
   it('refuses the log mailer in production, naming MAILER', () => {
     expect(() => loadConfig({ ...goodEnv, NODE_ENV: 'production' })).toThrow(/MAILER/);
     expect(() => loadConfig({ ...goodEnv, NODE_ENV: 'production', MAILER: 'log' })).toThrow(/MAILER/);

@@ -77,7 +77,7 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     expect((s.localPantry as { name: string }[]).map((p) => p.name)).toEqual(['rice', 'beans', 'eggs']);
     expect((s.localRules as { target: { ids: string[] } }[]).map((r) => r.target.ids)).toEqual([['peanut']]);
     // Nothing reached the API: signed out, the AI is never asked.
-    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/api/mentor'))).toEqual([]);
+    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/kitchen-quest/api/mentor'))).toEqual([]);
     // A reload doesn't start it again.
     await page.reload();
     await page.locator('#pan-button').click();
@@ -88,10 +88,10 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
 
   const consentPosts: Request[] = [];
   const signedIn = (page: Page) => Promise.all([
-    page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] }))),
-    page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] }))),
-    page.route((u) => u.pathname === '/api/mentor/turn', (r) => r.fulfill(json(503, { error: { code: 'unavailable', message: 'down' } }))),
-    page.route((u) => u.pathname === '/api/me/consents', (r) => {
+    page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] }))),
+    page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] }))),
+    page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => r.fulfill(json(503, { error: { code: 'unavailable', message: 'down' } }))),
+    page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => {
       if (r.request().method() === 'POST') {
         consentPosts.push(r.request());
         return r.fulfill(json(201, { consent: {} }));
@@ -176,9 +176,9 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     app = await openApp('/#/settings', {
       reducedMotion: true, seed: { aiDisclosureSeen: true, intake: { step: 'done' } },
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-        await page.route((u) => u.pathname.startsWith('/api/me/consents') || u.pathname === '/api/mentor/conversations', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+        await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/me/consents') || u.pathname === '/kitchen-quest/api/mentor/conversations', (r) => {
           const req = r.request();
           const path = new URL(req.url()).pathname;
           if (req.method() !== 'GET') calls.push({ method: req.method(), path, body: req.postDataJSON() as unknown });
@@ -203,11 +203,11 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     expect(calls).toEqual([]);
     await notice.getByRole('button', { name: 'I agree' }).click();
     await expect.poll(() => box.isChecked()).toBe(true);
-    expect(calls).toEqual([{ method: 'POST', path: '/api/me/consents', body: { purpose: 'ai_health', noticeVersion: 'v1', method: 'tap' } }]);
+    expect(calls).toEqual([{ method: 'POST', path: '/kitchen-quest/api/me/consents', body: { purpose: 'ai_health', noticeVersion: 'v1', method: 'tap' } }]);
     // Withdrawing: one tap (P-4).
     await box.click();
     await expect.poll(() => calls.length).toBe(2);
-    expect(calls[1]).toMatchObject({ method: 'DELETE', path: '/api/me/consents/ai_health' });
+    expect(calls[1]).toMatchObject({ method: 'DELETE', path: '/kitchen-quest/api/me/consents/ai_health' });
     await expect.poll(() => box.isChecked()).toBe(false);
     // Forget my conversations: a confirm, then the API, then forget.done.
     await page.getByRole('button', { name: 'Forget my conversations with the Pan' }).click();
@@ -216,7 +216,7 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     await expectNoA11yViolations(page, 'forget confirm');
     await modal.getByRole('button', { name: 'Forget them' }).click();
     await expect.poll(() => calls.length).toBe(3);
-    expect(calls[2]).toMatchObject({ method: 'DELETE', path: '/api/mentor/conversations' });
+    expect(calls[2]).toMatchObject({ method: 'DELETE', path: '/kitchen-quest/api/mentor/conversations' });
     await expect.poll(async () => lines('forget.done').includes((await page.locator('#pan-settings-status').textContent()) ?? '')).toBe(true);
     expect(app.consoleErrors).toEqual([]);
   });
@@ -229,9 +229,9 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     app = await openApp('/#/settings', {
       reducedMotion: true, seed: { aiDisclosureSeen: true, intake: { step: 'done' } },
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-        await page.route((u) => u.pathname.startsWith('/api/me/consents'), (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+        await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/me/consents'), (r) => {
           const req = r.request();
           const path = new URL(req.url()).pathname;
           if (req.method() !== 'GET') calls.push({ method: req.method(), path, body: req.postDataJSON() as unknown });
@@ -256,7 +256,7 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     expect(await notice.textContent()).toContain('HEALTH NOTICE V3');
     await notice.getByRole('button', { name: 'I agree' }).click();
     await expect.poll(() => box.isChecked()).toBe(true);
-    expect(calls).toEqual([{ method: 'POST', path: '/api/me/consents', body: { purpose: 'health_data', noticeVersion: 'v3', method: 'tap' } }]);
+    expect(calls).toEqual([{ method: 'POST', path: '/kitchen-quest/api/me/consents', body: { purpose: 'health_data', noticeVersion: 'v3', method: 'tap' } }]);
     // Withdraw: one tap opens the choice; nothing is sent until one is picked.
     await box.click();
     const choice = page.getByRole('group', { name: 'Stop keeping health details?' });
@@ -268,7 +268,7 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     await box.click();
     await choice.getByRole('button', { name: 'Stop, and delete it now' }).click();
     await expect.poll(() => calls.length).toBe(2);
-    expect(calls[1]).toEqual({ method: 'DELETE', path: '/api/me/consents/health_data', body: { healthData: 'delete' } });
+    expect(calls[1]).toEqual({ method: 'DELETE', path: '/kitchen-quest/api/me/consents/health_data', body: { healthData: 'delete' } });
     await expect.poll(() => box.isChecked()).toBe(false);
     expect(app.consoleErrors).toEqual([]);
   });
@@ -290,11 +290,11 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
         } } },
       } as never,
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email, entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email, entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
         // The server erased the rounds: its next view has no answered ids.
-        await page.route((u) => u.pathname === '/api/progress', (r) => r.fulfill(json(200, { view: deleted ? { ...view, marketAnswered: {} } : view })));
-        await page.route((u) => u.pathname.startsWith('/api/me/consents'), (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/progress', (r) => r.fulfill(json(200, { view: deleted ? { ...view, marketAnswered: {} } : view })));
+        await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/me/consents'), (r) => {
           const req = r.request();
           if (req.method() === 'DELETE') { deleted = true; return r.fulfill({ status: 204 }); }
           const rec = { purpose: 'health_data', noticeVersion: 'v3', noticeSha256: 'x', method: 'tap', grantedAt: '2026-11-01T00:00:00Z', withdrawnAt: null, endedReason: null, current: true };
@@ -325,10 +325,10 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     app = await openApp('/#/settings', {
       reducedMotion: true, seed: { aiDisclosureSeen: true, intake: { step: 'done' } },
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => (rulesDown ? r.abort() : r.fulfill(json(200, { rules: [{ id: 's1', target: { kind: 'ingredient', ids: ['peanut'] }, type: 'avoid', severity: 'anaphylactic' }] }))));
-        await page.route((u) => u.pathname === '/api/mentor/turn', (r) => r.fulfill(json(503, { error: { code: 'unavailable', message: 'down' } })));
-        await page.route((u) => u.pathname.startsWith('/api/me/consents'), (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => (rulesDown ? r.abort() : r.fulfill(json(200, { rules: [{ id: 's1', target: { kind: 'ingredient', ids: ['peanut'] }, type: 'avoid', severity: 'anaphylactic' }] }))));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => r.fulfill(json(503, { error: { code: 'unavailable', message: 'down' } })));
+        await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/me/consents'), (r) => {
           const req = r.request();
           if (req.method() !== 'GET') {
             calls.push({ method: req.method(), path: new URL(req.url()).pathname, body: req.postDataJSON() as unknown });
@@ -355,7 +355,7 @@ describe('Form 1-A intake by conversation (M4 Step 11)', () => {
     expect(calls).toEqual([]);
     await modal.getByRole('button', { name: 'Delete them' }).click();
     await expect.poll(() => calls.length).toBe(1);
-    expect(calls[0]).toEqual({ method: 'DELETE', path: '/api/me/consents/health_data', body: { healthData: 'delete' } });
+    expect(calls[0]).toEqual({ method: 'DELETE', path: '/kitchen-quest/api/me/consents/health_data', body: { healthData: 'delete' } });
     await expect.poll(() => page.locator('#pan-panel .bubble, #pan-panel .pan-card').count()).toBe(0);
     // The refresh couldn't reach the rules: no stale copy is trusted.
     await expect.poll(async () => (await stored(page)).accountRules).toBeNull();

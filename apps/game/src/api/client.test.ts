@@ -31,7 +31,7 @@ describe('M4 mentor, meal and pantry requests', () => {
   test('confirmProposal sends { channel: "tap" } and nothing else', async () => {
     script.push(json(200, { trail: {}, parts: [] }), json(200, { trail: {}, parts: [] }));
     await client.confirmProposal('p 1');
-    expect(calls[0]).toMatchObject({ url: '/api/mentor/proposals/p%201/confirm', init: { method: 'POST' } });
+    expect(calls[0]).toMatchObject({ url: '/kitchen-quest/api/mentor/proposals/p%201/confirm', init: { method: 'POST' } });
     expect(body(0)).toEqual({ channel: 'tap' });
     await client.confirmProposal('p2', { severity: 'allergy' });
     expect(body(1)).toEqual({ channel: 'tap', edits: { severity: 'allergy' } });
@@ -51,7 +51,7 @@ describe('M4 mentor, meal and pantry requests', () => {
     };
     script.push(json(200, { conversationId: 'c1', route: 'scripted', parts: [], cards: [], actions: [], notice: 'ai_off', toolTurn: false }));
     const r = await client.mentorTurn(req);
-    expect(calls[0]).toMatchObject({ url: '/api/mentor/turn', init: { method: 'POST', credentials: 'same-origin' } });
+    expect(calls[0]).toMatchObject({ url: '/kitchen-quest/api/mentor/turn', init: { method: 'POST', credentials: 'same-origin' } });
     expect(headers(calls[0]).get('content-type')).toBe('application/json');
     expect(body(0)).toEqual(req);
     // The text never rides in the URL (P-5).
@@ -72,9 +72,9 @@ describe('M4 mentor, meal and pantry requests', () => {
     await client.getPantry();
     await client.changePantry({ add: [{ name: 'rice', ingredientId: 'rice' }], removeNames: ['milk'], removeIds: [] }, true);
     expect(calls.map((c) => `${c.init.method} ${c.url}`)).toEqual([
-      'POST /api/mentor/proposals/p1/reject', 'POST /api/mentor/writes/w1/undo', 'DELETE /api/mentor/conversations',
-      'DELETE /api/me/consents/health_data', 'DELETE /api/me/consents/ai_health', 'POST /api/meals', 'DELETE /api/meals/m1',
-      'GET /api/pantry', 'POST /api/pantry/changes',
+      'POST /kitchen-quest/api/mentor/proposals/p1/reject', 'POST /kitchen-quest/api/mentor/writes/w1/undo', 'DELETE /kitchen-quest/api/mentor/conversations',
+      'DELETE /kitchen-quest/api/me/consents/health_data', 'DELETE /kitchen-quest/api/me/consents/ai_health', 'POST /kitchen-quest/api/meals', 'DELETE /kitchen-quest/api/meals/m1',
+      'GET /kitchen-quest/api/pantry', 'POST /kitchen-quest/api/pantry/changes',
     ]);
     expect(calls.map((c) => c.init.body ?? null)).toEqual([
       '{}', '{}', '{}', '{"healthData":"keep"}', '{}', JSON.stringify({ meal, confirmed: true }), '{}', null,
@@ -87,7 +87,7 @@ describe('requests', () => {
   test('createRule sends confirmed: true as JSON', async () => {
     script.push(json(201, { rule: { ...rule, id: 'x' } }));
     const r = await client.createRule(rule, true);
-    expect(calls[0]).toMatchObject({ url: '/api/rules', init: { method: 'POST', credentials: 'same-origin' } });
+    expect(calls[0]).toMatchObject({ url: '/kitchen-quest/api/rules', init: { method: 'POST', credentials: 'same-origin' } });
     expect(headers(calls[0]).get('content-type')).toBe('application/json');
     expect(JSON.parse(calls[0].init.body!)).toEqual({ rule, confirmed: true });
     expect(r).toEqual({ ok: true, status: 201, data: { rule: { ...rule, id: 'x' } } });
@@ -96,10 +96,10 @@ describe('requests', () => {
   test('updateRule and deleteRule encode the id', async () => {
     script.push(json(200, { rule: { ...rule, id: 'a b' } }), () => new Response(null, { status: 204 }));
     await client.updateRule('a b', rule, true);
-    expect(calls[0]).toMatchObject({ url: '/api/rules/a%20b', init: { method: 'PUT' } });
+    expect(calls[0]).toMatchObject({ url: '/kitchen-quest/api/rules/a%20b', init: { method: 'PUT' } });
     expect(JSON.parse(calls[0].init.body!)).toEqual({ rule, confirmed: true });
     expect(await client.deleteRule('a b')).toEqual({ ok: true, status: 204, data: null });
-    expect(calls[1]).toMatchObject({ url: '/api/rules/a%20b', init: { method: 'DELETE' } });
+    expect(calls[1]).toMatchObject({ url: '/kitchen-quest/api/rules/a%20b', init: { method: 'DELETE' } });
     // Fastify rejects an empty body sent as application/json, so a write without a payload sends {}.
     expect(calls[1].init.body).toBe('{}');
   });
@@ -107,9 +107,9 @@ describe('requests', () => {
   test('getRecipe keeps slug slashes', async () => {
     script.push(json(200, { slug: 'india/kerala/parippu' }), json(200, {}));
     await client.getRecipe('india/kerala/parippu');
-    expect(calls[0].url).toBe('/api/recipes/india/kerala/parippu');
+    expect(calls[0].url).toBe('/kitchen-quest/api/recipes/india/kerala/parippu');
     await client.getRecipe('a b/c?d');
-    expect(calls[1].url).toBe('/api/recipes/a%20b/c%3Fd');
+    expect(calls[1].url).toBe('/kitchen-quest/api/recipes/a%20b/c%3Fd');
   });
 
   test('every method is same-origin; GETs send no body; writes are JSON', async () => {
@@ -125,8 +125,8 @@ describe('requests', () => {
     await client.exportAccount();
     await client.deleteAccount('delete my account');
     expect(calls.map((c) => `${c.init.method} ${c.url}`)).toEqual([
-      'GET /api/me', 'GET /api/profile', 'PUT /api/profile', 'GET /api/rules', 'GET /api/recipes', 'POST /api/auth/request',
-      'GET /api/me/consents', 'POST /api/me/consents', 'GET /api/me/export', 'DELETE /api/me',
+      'GET /kitchen-quest/api/me', 'GET /kitchen-quest/api/profile', 'PUT /kitchen-quest/api/profile', 'GET /kitchen-quest/api/rules', 'GET /kitchen-quest/api/recipes', 'POST /kitchen-quest/api/auth/request',
+      'GET /kitchen-quest/api/me/consents', 'POST /kitchen-quest/api/me/consents', 'GET /kitchen-quest/api/me/export', 'DELETE /kitchen-quest/api/me',
     ]);
     for (const c of calls) {
       expect(c.init.credentials).toBe('same-origin');
@@ -146,7 +146,7 @@ describe('requests', () => {
     script.push(json(200, { user: { id: 'u', email: 'a@b.co' } }), json(200, { user: { id: 'u', email: 'a@b.co' } }));
     await client.verify('T0K3N');
     await client.verify('T0K3N', true);
-    expect(calls.map((c) => [c.url, c.init.method])).toEqual([['/api/auth/verify', 'POST'], ['/api/auth/verify', 'POST']]);
+    expect(calls.map((c) => [c.url, c.init.method])).toEqual([['/kitchen-quest/api/auth/verify', 'POST'], ['/kitchen-quest/api/auth/verify', 'POST']]);
     expect(JSON.parse(calls[0].init.body!)).toEqual({ token: 'T0K3N' });
     expect(JSON.parse(calls[1].init.body!)).toEqual({ token: 'T0K3N', ageConfirmed: true });
   });
@@ -154,7 +154,7 @@ describe('requests', () => {
   test('logout 204 → ok with data null', async () => {
     script.push(() => new Response(null, { status: 204 }));
     expect(await client.logout()).toEqual({ ok: true, status: 204, data: null });
-    expect(calls[0]).toMatchObject({ url: '/api/auth/logout', init: { method: 'POST' } });
+    expect(calls[0]).toMatchObject({ url: '/kitchen-quest/api/auth/logout', init: { method: 'POST' } });
     expect(calls[0].init.body).toBe('{}');
   });
 
@@ -269,11 +269,11 @@ describe('M5 Step 10: the week routes send today (Step 6 I2)', () => {
     await client.tick('r1', 'k', true, '2026-11-11');
     await client.finishRun('r1', '2026-11-11');
     await client.confirmProposal('p', undefined, 'c', '2026-11-11');
-    expect(calls[0]).toMatchObject({ url: '/api/plans/current?today=2026-11-11', init: { method: 'GET' } });
-    expect(calls[1].url).toBe('/api/plans/2026-11-09');
+    expect(calls[0]).toMatchObject({ url: '/kitchen-quest/api/plans/current?today=2026-11-11', init: { method: 'GET' } });
+    expect(calls[1].url).toBe('/kitchen-quest/api/plans/2026-11-09');
     expect(body(1)).toEqual({ plan, confirmed: true, today: '2026-11-11' });
     expect(body(2)).toEqual({ weekStart: '2026-11-09', today: '2026-11-11' });
-    expect(calls[3].url).toBe('/api/market-runs/r1/ticks');
+    expect(calls[3].url).toBe('/kitchen-quest/api/market-runs/r1/ticks');
     expect(body(3)).toEqual({ key: 'k', ticked: true, today: '2026-11-11' });
     expect(body(4)).toEqual({ confirmed: true, today: '2026-11-11' });
     expect(body(5)).toEqual({ channel: 'tap', conversationId: 'c', today: '2026-11-11' });
@@ -293,7 +293,7 @@ describe('M5 Step 11: the Recipe Book routes', () => {
     await client.sharedTally();
     await client.deleteShared('s1');
     expect(calls.map((c) => `${c.init.method} ${c.url}`)).toEqual([
-      'GET /api/notes', 'POST /api/notes', 'DELETE /api/notes/n%201', 'POST /api/shared-table', 'GET /api/shared-table/tally', 'DELETE /api/shared-table/s1',
+      'GET /kitchen-quest/api/notes', 'POST /kitchen-quest/api/notes', 'DELETE /kitchen-quest/api/notes/n%201', 'POST /kitchen-quest/api/shared-table', 'GET /kitchen-quest/api/shared-table/tally', 'DELETE /kitchen-quest/api/shared-table/s1',
     ]);
     for (const c of calls) expect(c.url).not.toContain('?');
     for (const c of calls) expect(c.url).not.toContain('kerala');

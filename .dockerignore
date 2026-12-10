@@ -1,0 +1,17 @@
+# Build context for apps/game/Dockerfile and apps/api/Dockerfile (docker-compose.prod.yml). Never the local database,
+# secrets, dependencies or build output.
+.git
+.data
+**/node_modules
+**/dist
+**/.vite
+.env
+.env.*
+!.env.example
+deploy/.env
+apps/game/test-results
+apps/voice/models
+apps/voice/bench/audio
+tools/lint/node_modules
+.superpowers
+plans

@@ -15,16 +15,24 @@ export interface OpenedApp {
   response: Response | null;
 }
 
+/**
+ * A path in the app ('/', '/#/map', '/auth/verify?token=…') as a URL under the server's base, which ends in the game's
+ * path ('http://localhost:4173/kitchen-quest/'): the game never lives at the host's root.
+ */
+export function appUrl(path: string, base: string): string {
+  return new URL(path.replace(/^\//, ''), base).toString();
+}
+
 export async function openApp(
   path: string,
   opts: OpenOptions = {},
 ): Promise<OpenedApp> {
-  return openAt(new URL(path, inject('baseUrl')).toString(), opts);
+  return openAt(appUrl(path, inject('baseUrl')), opts);
 }
 
 /** Open a component fixture served from source (e2e/fixtures), not part of the production build. */
 export function openFixture(path: string, opts: { width?: number; reducedMotion?: boolean } = {}): Promise<OpenedApp> {
-  return openAt(new URL(path, inject('fixtureUrl')).toString(), opts);
+  return openAt(appUrl(path, inject('fixtureUrl')), opts);
 }
 
 interface OpenOptions {
@@ -32,16 +40,16 @@ interface OpenOptions {
   userAgent?: string;
   /** Runs in the page before any of the app's scripts, on every load. */
   initScript?: string;
-  /** Runs before the first navigation: register `page.route` mocks for `/api/**` here. */
+  /** Runs before the first navigation: register `page.route` mocks for `/kitchen-quest/api/**` here. */
   beforeGoto?: (page: Page, context: BrowserContext) => Promise<unknown>;
 }
 
-/** M2's "not signed in" answer. Every test gets it for `/api/**` unless it routes the API itself. */
+/** M2's "not signed in" answer. Every test gets it for `/kitchen-quest/api/**` unless it routes the API itself. */
 const SIGNED_OUT = { status: 401, contentType: 'application/json', body: JSON.stringify({ error: { code: 'unauthorized', message: 'Sign in required' } }) };
 
 /** Chromium logs every 4xx/5xx fetch as a console error; for the mocked API those are expected answers. */
 const isApiStatusLog = (m: ConsoleMessage) =>
-  m.text().startsWith('Failed to load resource') && /^\/api\//.test(new URL(m.location().url || 'about:blank', 'http://x').pathname);
+  m.text().startsWith('Failed to load resource') && /^\/kitchen-quest\/api\//.test(new URL(m.location().url || 'about:blank', 'http://x').pathname);
 
 async function openAt(url: string, opts: OpenOptions): Promise<OpenedApp> {
   const browser = await chromium.launch();
@@ -53,8 +61,8 @@ async function openAt(url: string, opts: OpenOptions): Promise<OpenedApp> {
   });
   if (opts.initScript) await context.addInitScript(opts.initScript);
   // No real API in game tests: anything not mocked by the test is "signed out". Match the path's start, not
-  // '**/api/**', which also catches source modules like /src/api/client.ts on the dev (fixture) server.
-  await context.route((u) => u.pathname.startsWith('/api/'), (r) => r.fulfill(SIGNED_OUT));
+  // '**/api/**', which also catches source modules like /kitchen-quest/src/api/client.ts on the dev (fixture) server.
+  await context.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), (r) => r.fulfill(SIGNED_OUT));
   if (opts.seed) {
     // Seed only when nothing is stored yet, so a reload keeps what the app saved.
     await context.addInitScript(

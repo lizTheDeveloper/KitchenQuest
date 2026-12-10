@@ -10,7 +10,7 @@ const file = new URL('../../../docs/compliance/processors.json', import.meta.url
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
 
 /** Outbound hosts the API may name, and the processor each one is. Extend with the register. */
-const HOST_PROCESSORS: Record<string, string> = { 'openrouter.ai': 'openrouter' };
+const HOST_PROCESSORS: Record<string, string> = { 'openrouter.ai': 'openrouter', 'api.sendgrid.com': 'mail-provider' };
 /** The one module allowed to name a host without calling the gate: its provider is built only behind the config gate. */
 const GATED_CLIENTS = ['ai/openrouter.ts'];
 
@@ -25,7 +25,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Loopback hosts are never outbound (e.g. the APP_ORIGIN default `http://localhost:5173`). */
+/** Loopback hosts are never outbound (e.g. the APP_URL default `http://localhost:5173/kitchen-quest`). */
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** Hosts of `https://` and `http://` string literals in a source file (Step 4 review: http too), loopback left out. */
@@ -103,7 +103,10 @@ describe('outbound hosts (N-9)', () => {
    * processor host (the service is ours, on the hosting provider's boxes), and config.ts gates it on that provider's
    * DPA (`processorsNotReady(VOICE_PROCESSOR_IDS)`) and, in production, on wss:// or a private address.
    */
-  const ENV_URLS: Record<string, string[]> = { 'config.ts': ['rawUrl'] };
+  const ENV_URLS: Record<string, string[]> = {
+    // APP_URL, the game's own public address (sign-in links, the cookie path, the Origin check): parsed, never fetched.
+    'config.ts': ['appUrlRaw', 'rawUrl'],
+  };
 
   it('builds no URL in src from a variable (every outbound address is a scanned literal), but the gated voice service URL', () => {
     for (const { rel, text } of files) expect(dynamicUrls(text), `${rel} builds a URL from a variable`).toEqual(ENV_URLS[rel] ?? []);

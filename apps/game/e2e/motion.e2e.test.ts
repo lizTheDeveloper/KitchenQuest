@@ -88,7 +88,7 @@ describe('reduced motion', () => {
     const { page } = app;
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false);
     await page.getByLabel('Reduce motion').selectOption({ label: 'On' });
-    await page.goto(new URL('/#/kitchen', page.url()).toString());
+    await page.goto(new URL('#/kitchen', page.url()).toString());
     await page.reload();
     await expectStill(page);
     expect(app.consoleErrors).toEqual([]);

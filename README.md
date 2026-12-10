@@ -6,14 +6,15 @@ A web game built with [Phaser 3](https://phaser.io), TypeScript, and [Vite](http
 
 ```bash
 npm install
-npm run dev        # dev server at http://localhost:5173
+npm run dev        # dev server at http://localhost:5173/kitchen-quest/
 npm run test:e2e   # builds the game, then drives Chromium against `vite preview`
 ```
 
 ### The game
 
-- **API.** The game talks to the M2 API same-origin under `/api`. `vite dev` and `vite preview` proxy `/api/*` to `KQ_API_ORIGIN` (default `http://localhost:3000`), stripping the `/api` prefix; in production the reverse proxy does the same. Without an API the game runs signed out.
-- **Sign-in links.** The API's `APP_ORIGIN` must be the game's origin (e.g. `http://localhost:5173` for `npm run dev`), so magic links land on the game's `/auth/verify` page.
+- **Served under a path.** The game lives at `/kitchen-quest/` (Vite's `base`, `apps/game/build/base.ts`), in development too: `http://localhost:5173/kitchen-quest/`. See [The namespace](#the-namespace).
+- **API.** The game talks to the M2 API same-origin under `/kitchen-quest/api`. `vite dev` and `vite preview` proxy `/kitchen-quest/api/*` to `KQ_API_ORIGIN` (default `http://localhost:3000`), stripping `/kitchen-quest/api`; in production the game's nginx does the same (`apps/game/deploy/nginx.conf`), with or without Traefik's stripprefix. The API's routes stay at its root (`/me`, `/auth/verify`). Without an API the game runs signed out.
+- **Sign-in links.** The API's `APP_URL` is the game's URL, path included (default `http://localhost:5173/kitchen-quest`), so magic links land on the game's `/kitchen-quest/auth/verify` page.
 - **Content and art are compiled at build time.** The YAML under `content/` and the `.cook` recipes under `recipes/` are validated and bundled when Vite builds; a bad YAML file fails the build and names its path.
 - **Art.** Files in `art/` override those in `prototype/art/` by manifest key; `prototype/art/` is the fallback.
 - **E2E tests** use Playwright's Chromium (`playwright@1.63.0`). CI installs it with `npx playwright install --with-deps chromium`; dev containers come with it.
@@ -94,17 +95,43 @@ The market is a place to practise shopping, never a shop. Nothing is for sale, n
 - **New script:** `npm run content:pin -w @kitchenquest/game` pins each stall question's option order (`apps/game/build/content/market-pins.json`), because a saved answer is an option index. Run it when you add a question. A deliberate rewording of an existing option re-pins only that question: `-- --repin <question id>`. The build never writes the file, and it fails on an unpinned or re-ordered question.
 - M6 adds no environment variable.
 
-## Deploying the API
+## The namespace
+
+Kitchen Quest is served at `https://play.multiversegames.ai/kitchen-quest/`, a host it shares with other games (Precursors, Grocery Pod, Reclaim City, Solarpunk Detroit, ...). They all share one origin, so they share cookies with `Path=/`, `localStorage`, `sessionStorage`, CacheStorage and service-worker scopes. Everything Kitchen Quest puts on the origin is under its path or carries its prefix, and it never touches anything else:
+
+| What | Kitchen Quest's | Where |
+| --- | --- | --- |
+| URLs (pages, assets, manifest, icons) | `/kitchen-quest/...` | Vite `base` (`apps/game/build/base.ts`); `src/base.ts` in the app |
+| API | `/kitchen-quest/api/...` | `src/api/client.ts`; nginx and the Vite proxy strip the prefix |
+| Sign-in page | `/kitchen-quest/auth/verify` | `APP_URL` in the API builds the link |
+| Service worker | `/kitchen-quest/sw.js`, scope `/kitchen-quest/` | `src/pwa/register.ts` |
+| CacheStorage | `kq-shell-<version>`; cleanup deletes only `kq-` caches | `src/pwa/sw-routes.ts` |
+| Cookie | `kq_session`, `Path=/kitchen-quest`, HttpOnly, Secure, SameSite=Lax | `apps/api/src/auth/cookie.ts` (path from `APP_URL`) |
+| localStorage | `kq.player.v1` and its rescue copies `kq.player.v1.corrupt[.1/.2]` | `src/state/store.ts` |
+| sessionStorage | `kq.sw.skip-once` | `src/pwa/register.ts` |
+| IndexedDB, BroadcastChannel, `postMessage`, `document.cookie` | none | |
+
+"Delete everything on this device" unregisters only the worker whose scope is exactly `/kitchen-quest/`, deletes only `kq-*` caches, and removes only `kq.*` storage keys; it never calls `clear()`. `apps/game/build/base.test.ts` fails on a root-relative URL in the source, a storage key without the prefix, a `clear()` or any IndexedDB/cookie/BroadcastChannel use. There is no migration from root-scoped data: nobody played before the move.
+
+A path is not a security boundary: any page on the origin can still read Kitchen Quest's storage or call its API with the player's cookie. The namespace keeps the games from colliding, not from each other.
+
+## Deploying
+
+`docker-compose.prod.yml` runs three containers on the games server: `kitchen-quest` (nginx with the built game, `apps/game/Dockerfile`, `apps/game/deploy/nginx.conf`), `kitchen-quest-api` (the API; migrates and syncs recipes at boot) and `kitchen-quest-db` (Postgres 16). Only the web container is on Traefik's `coolify` network: `PathPrefix(/kitchen-quest)` with a stripprefix, priority 200. Fill `deploy/.env` from `deploy/.env.example`, then:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file deploy/.env up -d --build
+```
 
 A checklist for every production deploy:
 
 - [ ] `NODE_ENV=production`. The DPA gate (P-11) keys on it: without it the API would start the AI with an unsigned processor.
-- [ ] `TRUST_PROXY` set to the reverse proxy (hop count or addresses): the search, export and mentor limiters key on the client IP.
+- [ ] `TRUST_PROXY` set to the reverse proxy (hop count or addresses): the search, export and mentor limiters key on the client IP. Behind Traefik and the game's nginx it is `2`.
 - [ ] `DATA_KEYS`, `DATA_KEY_ID` and `PSEUDONYM_KEY` from the secret store, never from the repo (`docs/compliance/key-management.md`).
-- [ ] `APP_ORIGIN` is the game's origin; `MAILER=smtp` with `SMTP_URL` and the mail-provider settings in `docs/compliance/mail-provider.md`.
+- [ ] `APP_URL` is the game's URL with its path (`https://play.multiversegames.ai/kitchen-quest`); `MAILER=sendgrid` with `SENDGRID_API_KEY` and `MAIL_FROM`, and the mail-provider settings in `docs/compliance/mail-provider.md`. The API refuses `MAILER=sendgrid` in production until `processors.json` records the mail provider's DPA as signed.
 - [ ] `AI_ENABLED=false` until `processors.json` lists the OpenRouter DPAs as signed; then the production `OPENROUTER_API_KEY` (not the dev key), `AI_PROVIDERS` as in `.env.example`, and `AI_DAILY_BUDGET_USD`.
 - [ ] `docs/compliance/` (`notices/`, `processors.json`) ships in the image: the API reads both at boot.
-- [ ] The reverse proxy sends the security headers in `apps/game/deploy/`.
+- [ ] The game's nginx (`apps/game/deploy/nginx.conf`) sends the security headers in `apps/game/deploy/`; the image copies them in.
 
 ## Layout
 
@@ -113,9 +140,9 @@ npm workspaces monorepo.
 ```
 apps/game/                # Phaser game + HTML overlays, a PWA (@kitchenquest/game)
   index.html              # page shell: HUD, #stage (the canvas, aria-hidden) and #view (the HTML screen)
-  auth/verify/            # the magic-link landing page (/auth/verify)
+  auth/verify/            # the magic-link landing page (/kitchen-quest/auth/verify)
   build/                  # Vite plugins: content + art compilers, service worker, security headers
-  deploy/                 # production server snippets (security headers for the reverse proxy)
+  deploy/                 # the production nginx config and its header snippets (apps/game/Dockerfile)
   scripts/                # one-off tools (make-icons.mjs: `npm run icons -w @kitchenquest/game`)
   e2e/                    # Playwright tests against `vite build` + `vite preview` (screens.ts lists every screen)
   public/                 # icons and the web manifest (served as-is)

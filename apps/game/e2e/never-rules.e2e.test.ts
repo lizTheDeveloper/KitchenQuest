@@ -350,7 +350,7 @@ describe('never rules, the weekly loop (M5 Step 12)', () => {
     const seed: Partial<PlayerState> = { ...WEEK_SEED, settings: ftSettings };
     app = await openApp('/#/plan', {
       reducedMotion: true, seed,
-      beforeGoto: async (page) => { page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) sent.push(r); }); await loopApi(page); },
+      beforeGoto: async (page) => { page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/kitchen-quest/api/')) sent.push(r); }); await loopApi(page); },
     });
     const { page } = app;
     await page.waitForFunction(() => Boolean((JSON.parse(localStorage.getItem('kq.player.v1') ?? '{}') as { account?: unknown }).account));

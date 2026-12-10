@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AI_PROCESSOR_IDS, PROCESSORS_REGISTER, processorsNotReady, VOICE_PROCESSOR_IDS } from './ai/processors.js';
 import type { AiConfig } from './ai/openrouter.js';
 import { Keyring, parseDataKeys, parseKey, type SecretKey } from './crypto/keyring.js';
+import { MAIL_DPA_NOT_SIGNED, mailProcessorNotReady } from './mail/sendgrid.js';
 
 /** The voice service: its WebSocket URL on the private network and the bearer token it checks. */
 interface VoiceConfig {
@@ -22,9 +23,23 @@ export interface Config {
    * Separate from the ring and never rotated with it, so pseudonyms stay stable.
    */
   pseudonymKey: SecretKey;
+  /**
+   * APP_URL: the game's public URL, path included, no trailing slash, e.g. https://play.multiversegames.ai/kitchen-quest.
+   * Sign-in links are built from it.
+   */
+  appUrl: string;
+  /** The origin of APP_URL (scheme://host[:port]), as browsers send it in the Origin header. */
   appOrigin: string;
-  mailer: 'log' | 'smtp';
+  /**
+   * The path the game is served under, from APP_URL: `/kitchen-quest`, or '' at a host's root. The session cookie is
+   * scoped to it (auth/cookie.ts). Requests arrive without it: the game's nginx (apps/game/deploy/nginx.conf) and the
+   * Vite dev proxy remove `/kitchen-quest/api` before they reach the API.
+   */
+  basePath: string;
+  mailer: 'log' | 'smtp' | 'sendgrid';
   smtpUrl?: string;
+  /** MAILER=sendgrid: a Mail Send-only API key. Kept out of JSON so a logged config never carries it. */
+  sendgridApiKey?: string;
   mailFrom?: string;
   trustProxy: TrustProxy;
   port: number;
@@ -91,6 +106,9 @@ const pseudonymKey = z
     }
   });
 
+/** The Vite dev server's address for the game (apps/game/vite.config.ts serves it under /kitchen-quest/). */
+const DEFAULT_APP_URL = 'http://localhost:5173/kitchen-quest';
+
 const Env = z
   .object({
     DATABASE_URL: z.string({ error: 'DATABASE_URL is required' }).min(1, 'DATABASE_URL is required'),
@@ -102,9 +120,23 @@ const Env = z
     DATA_KEY_ID: z
       .string({ error: 'DATA_KEY_ID is required: the id in DATA_KEYS that seals new data' })
       .min(1, 'DATA_KEY_ID is required: the id in DATA_KEYS that seals new data'),
-    APP_ORIGIN: z.url({ error: 'APP_ORIGIN must be a URL' }).default('http://localhost:5173'),
-    MAILER: z.enum(['log', 'smtp'], { error: 'MAILER must be "log" or "smtp"' }).default('log'),
+    APP_ORIGIN: z
+      .undefined({ error: 'APP_ORIGIN is no longer read; set APP_URL to the game\'s full URL, path included (e.g. https://play.multiversegames.ai/kitchen-quest)' })
+      .optional(),
+    APP_URL: z
+      .string()
+      .default(DEFAULT_APP_URL)
+      .transform((v, ctx) => {
+        const parsed = parseAppUrl(v);
+        if (!parsed) {
+          ctx.addIssue({ code: 'custom', message: 'APP_URL must be the game\'s http(s) URL, path included and no query, e.g. https://play.multiversegames.ai/kitchen-quest' });
+          return z.NEVER;
+        }
+        return parsed;
+      }),
+    MAILER: z.enum(['log', 'smtp', 'sendgrid'], { error: 'MAILER must be "log", "smtp" or "sendgrid"' }).default('log'),
     SMTP_URL: z.string().min(1).optional(),
+    SENDGRID_API_KEY: z.string().trim().min(1).optional(),
     MAIL_FROM: z.string().min(1).optional(),
     TRUST_PROXY: trustProxy,
     NODE_ENV: z.string().optional(),
@@ -118,14 +150,34 @@ const Env = z
     path: ['SMTP_URL'],
     error: 'SMTP_URL is required when MAILER=smtp',
   })
-  .refine((e) => e.MAILER !== 'smtp' || e.MAIL_FROM, {
+  .refine((e) => e.MAILER === 'log' || e.MAIL_FROM, {
     path: ['MAIL_FROM'],
-    error: 'MAIL_FROM is required when MAILER=smtp',
+    error: 'MAIL_FROM is required when MAILER=smtp or MAILER=sendgrid',
+  })
+  .refine((e) => e.MAILER !== 'sendgrid' || e.SENDGRID_API_KEY, {
+    path: ['SENDGRID_API_KEY'],
+    error: 'SENDGRID_API_KEY is required when MAILER=sendgrid (a Mail Send-only key)',
   })
   .refine((e) => !(e.NODE_ENV === 'production' && e.MAILER === 'log'), {
     path: ['MAILER'],
-    error: 'MAILER=log writes sign-in links to the log; set MAILER=smtp in production',
+    error: 'MAILER=log writes sign-in links to the log; set MAILER=sendgrid or MAILER=smtp in production',
   });
+
+/**
+ * APP_URL, checked: http(s), no credentials, query or fragment. `basePath` is its path without the trailing slash
+ * ('/kitchen-quest', or '' at a host's root). The game's own address: parsed, never fetched.
+ */
+export function parseAppUrl(appUrlRaw: string): { appUrl: string; appOrigin: string; basePath: string } | null {
+  let u: URL;
+  try {
+    u = new URL(appUrlRaw);
+  } catch {
+    return null;
+  }
+  if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password || u.search || u.hash) return null;
+  const basePath = u.pathname.replace(/\/+$/, '');
+  return { appUrl: `${u.origin}${basePath}`, appOrigin: u.origin, basePath };
+}
 
 const AiSwitch = z.object({
   AI_ENABLED: z.enum(['true', 'false'], { error: 'AI_ENABLED must be "true" or "false"' }).default('false'),
@@ -274,22 +326,30 @@ export function loadConfig(env: NodeJS.ProcessEnv, opts: { processorsRegister?: 
   const issues: Issue[] = r.success ? [] : [...r.error.issues];
   const ai = loadAi(env, issues);
   const voice = loadVoice(env, issues, opts.processorsRegister ?? PROCESSORS_REGISTER);
+  // P-11 / N-9: in production, mail goes to SendGrid only once the mail provider's DPA is recorded as signed.
+  if (r.success && r.data.MAILER === 'sendgrid' && env.NODE_ENV === 'production' && mailProcessorNotReady(opts.processorsRegister).length > 0) {
+    issues.push({ path: ['MAILER'], message: MAIL_DPA_NOT_SIGNED });
+  }
   if (!r.success || issues.length > 0) {
     const lines = issues.map((i) => `${String(i.path[0] ?? 'env')}: ${i.message}`);
     throw new Error(`Invalid configuration:\n${lines.join('\n')}`);
   }
   const e = r.data;
-  return {
+  const config: Config = {
     databaseUrl: e.DATABASE_URL,
     keyring: new Keyring(e.DATA_KEYS, e.DATA_KEY_ID),
     pseudonymKey: e.PSEUDONYM_KEY,
-    appOrigin: e.APP_ORIGIN,
+    ...e.APP_URL,
     mailer: e.MAILER,
     smtpUrl: e.SMTP_URL,
+    sendgridApiKey: e.SENDGRID_API_KEY,
     mailFrom: e.MAIL_FROM,
     trustProxy: e.TRUST_PROXY,
     port: e.PORT,
     ai,
     voice,
   };
+  // Kept off JSON so a logged config never carries the key.
+  Object.defineProperty(config, 'sendgridApiKey', { enumerable: false });
+  return config;
 }

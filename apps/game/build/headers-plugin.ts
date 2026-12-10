@@ -1,5 +1,6 @@
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
+import { KQ_BASE } from './base';
 
 /**
  * The sign-in page carries its token in the URL, so it must never leak it in a Referer header or be stored by
@@ -14,8 +15,11 @@ const VERIFY_HEADERS: Readonly<Record<string, string>> = {
   'X-Frame-Options': 'DENY',
 };
 
+/** The sign-in page's path under the game's base: '/kitchen-quest/auth/verify'. */
+const VERIFY = `${KQ_BASE}auth/verify`;
+
 export function isVerifyPath(pathname: string): boolean {
-  return pathname === '/auth/verify' || pathname === '/auth/verify/' || pathname === '/auth/verify/index.html';
+  return pathname === VERIFY || pathname === `${VERIFY}/` || pathname === `${VERIFY}/index.html`;
 }
 
 type Res = Pick<ServerResponse, 'setHeader'> & { writeHead?: ServerResponse['writeHead'] };
@@ -28,9 +32,9 @@ export function verifyHeaders(req: Pick<IncomingMessage, 'url'>, res: Res, next:
   const url = req.url ?? '';
   const pathname = url.split(/[?#]/)[0];
   if (isVerifyPath(pathname)) {
-    // The emailed link is `/auth/verify?token=…` (no slash), which Vite's servers would answer with the app's
-    // index.html. Serve the page's own file, like nginx's try_files does.
-    if (pathname === '/auth/verify') req.url = `/auth/verify/index.html${url.slice(pathname.length)}`;
+    // The emailed link is `/kitchen-quest/auth/verify?token=…` (no slash), which Vite's servers would answer with the
+    // app's index.html. Serve the page's own file, like nginx's try_files does.
+    if (pathname === VERIFY) req.url = `${VERIFY}/index.html${url.slice(pathname.length)}`;
     const ours = new Set(Object.keys(VERIFY_HEADERS).map((k) => k.toLowerCase()));
     const apply = () => { for (const [k, v] of Object.entries(VERIFY_HEADERS)) res.setHeader(k, v); };
     apply();

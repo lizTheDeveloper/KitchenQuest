@@ -98,7 +98,7 @@ describe('Your rules (M4 Step 11)', () => {
     app = await openApp('/#/rules', {
       reducedMotion: true, width: 360,
       seed: { ...PAN_READY, localRules: [unknownId] as never, settings: { showCalories: false, reducedMotion: 'system', familyTable: false, iosNoteDismissed: false, aiMentor: false, rescueNudges: true } },
-      beforeGoto: (page) => page.route((u) => u.pathname.startsWith('/api/'), (r) => r.abort()),
+      beforeGoto: (page) => page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), (r) => r.abort()),
     });
     const { page } = app;
     await page.getByRole('heading', { level: 1, name: 'Your rules' }).waitFor();
@@ -110,7 +110,7 @@ describe('Your rules (M4 Step 11)', () => {
     await addRule(page, 'peanu', 'peanut');
     await expect.poll(async () => (await stored(page)).localRules?.map((r) => [r.target.ids[0], r.severity])).toEqual([['peanut', 'anaphylactic']]);
     await expectNoHorizontalScroll(page);
-    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/api/mentor'))).toEqual([]);
+    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/kitchen-quest/api/mentor'))).toEqual([]);
     expect(app.consoleErrors).toEqual([]);
   });
 
@@ -121,8 +121,8 @@ describe('Your rules (M4 Step 11)', () => {
       reducedMotion: true,
       seed: { ...PAN_READY, localRules: [coconutSevere] as never },
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => {
           if (r.request().method() !== 'POST') return r.fulfill(json(200, { rules: server }));
           posts.push(r.request());
           const body = r.request().postDataJSON() as { rule: Omit<(typeof server)[number], 'id'> };
@@ -158,9 +158,9 @@ describe('Your rules (M4 Step 11)', () => {
       reducedMotion: true,
       seed: { ...PAN_READY, localRules: [coconutSevere] as never, rulesUnreadable: true },
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: server })));
-        await page.route((u) => u.pathname === '/api/rules/s1', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: server })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules/s1', (r) => {
           puts.push(r.request());
           const body = r.request().postDataJSON() as { rule: { severity: string } };
           server = [{ ...server[0], ...body.rule, id: 's1' }];

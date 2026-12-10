@@ -23,14 +23,14 @@ let app: OpenedApp | null = null;
 afterEach(async () => { await app?.close(); app = null; });
 
 async function signedIn(page: Page, sent: Request[]): Promise<void> {
-  page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) sent.push(r); });
-  await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-  await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-  await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, { consents: [], needsReconsent: [], notices: {} })));
-  await page.route((u) => u.pathname === '/api/progress', (r) => r.fulfill(json(200, { view: VIEW })));
-  await page.route((u) => u.pathname === '/api/notes', (r) => r.fulfill(json(200, { notes: NOTES })));
-  await page.route((u) => u.pathname.startsWith('/api/notes/'), (r) => r.fulfill({ status: 204 }));
-  await page.route((u) => u.pathname === '/api/shared-table/tally', (r) => r.fulfill(json(200, { shared: 3, byRecipe: { [PARIPPU]: 2 } })));
+  page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/kitchen-quest/api/')) sent.push(r); });
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, { consents: [], needsReconsent: [], notices: {} })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/progress', (r) => r.fulfill(json(200, { view: VIEW })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/notes', (r) => r.fulfill(json(200, { notes: NOTES })));
+  await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/notes/'), (r) => r.fulfill({ status: 204 }));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/shared-table/tally', (r) => r.fulfill(json(200, { shared: 3, byRecipe: { [PARIPPU]: 2 } })));
 }
 
 describe('the Recipe Book (M5 Step 11)', () => {
@@ -51,9 +51,9 @@ describe('the Recipe Book (M5 Step 11)', () => {
     expect(await page.locator('.book-note-text').allTextContents()).toEqual(['added lime; added paste from x@y.example; more garlic next time, ask cook@example.com']);
     expect(await page.locator('.book-shared').textContent()).toBe('Shared at your table 2 times.');
     expect(await page.locator('#view').textContent()).not.toContain('never shown');
-    for (const r of sent.filter((x) => new URL(x.url()).pathname.startsWith('/api/notes'))) expect(r.url()).not.toContain('?');
+    for (const r of sent.filter((x) => new URL(x.url()).pathname.startsWith('/kitchen-quest/api/notes'))) expect(r.url()).not.toContain('?');
     // One GET /notes per screen visit (the index, then the page), never one per recipe and never with a slug.
-    expect(sent.filter((x) => new URL(x.url()).pathname === '/api/notes').map((x) => x.url().replace(/^https?:\/\/[^/]+/, ''))).toEqual(['/api/notes', '/api/notes']);
+    expect(sent.filter((x) => new URL(x.url()).pathname === '/kitchen-quest/api/notes').map((x) => x.url().replace(/^https?:\/\/[^/]+/, ''))).toEqual(['/kitchen-quest/api/notes', '/kitchen-quest/api/notes']);
 
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download my book' }).click()]);
     expect(download.suggestedFilename()).toBe('kitchen-quest-recipe-book.html');
@@ -69,7 +69,7 @@ describe('the Recipe Book (M5 Step 11)', () => {
     expect(EXPORTED).toContain(await page.locator('.book-status').textContent());
 
     await page.locator('.book-note-delete').click();
-    await expect.poll(() => sent.some((r) => r.method() === 'DELETE' && new URL(r.url()).pathname === `/api/notes/${NOTES[0].id}`)).toBe(true);
+    await expect.poll(() => sent.some((r) => r.method() === 'DELETE' && new URL(r.url()).pathname === `/kitchen-quest/api/notes/${NOTES[0].id}`)).toBe(true);
     await page.locator('.book-note-none').waitFor();
     expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(1);
     expect(app.consoleErrors).toEqual([]);

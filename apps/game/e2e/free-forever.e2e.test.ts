@@ -7,7 +7,7 @@ import { NOW, PARIPPU, WEEK, fakeApi, newFake } from './loop-fake';
 import * as market from './market-fake';
 
 // M4 Step 12: free forever (§16, never rule 1). A signed-in player whose AI chat is capped
-// (`/api/mentor/turn` answers scripted + rate_limited) still files an allergy, logs a meal and gets
+// (`/kitchen-quest/api/mentor/turn` answers scripted + rate_limited) still files an allergy, logs a meal and gets
 // the dish blocked, and nothing on any screen sells.
 
 /** step-12.md's sells pattern. */
@@ -39,23 +39,23 @@ describe('free forever (§16)', () => {
       reducedMotion: true,
       seed: PAN_READY,
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
-        await page.route((u) => u.pathname === '/api/rules', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => {
           if (r.request().method() !== 'POST') return r.fulfill(json(200, { rules }));
           const body = r.request().postDataJSON() as { rule: Omit<(typeof rules)[number], 'id'> };
           const rule = { ...body.rule, id: `s${rules.length + 1}` };
           rules.push(rule);
           return r.fulfill(json(201, { rule }));
         });
-        await page.route((u) => u.pathname === '/api/meals', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/meals', (r) => {
           if (r.request().method() !== 'POST') return r.fulfill(json(200, { meals: [] }));
           const { meal } = r.request().postDataJSON() as { meal: object };
           const saved = { ...meal, id: `m${meals.length + 1}` };
           meals.push(saved);
           return r.fulfill(json(201, { meal: saved }));
         });
-        await page.route((u) => u.pathname === '/api/mentor/turn', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => {
           turns++;
           return r.fulfill(json(200, { conversationId: null, route: 'scripted', parts: [], cards: [], actions: [], notice: 'rate_limited', toolTurn: false }));
         });
@@ -172,7 +172,7 @@ describe('free forever (§16)', () => {
     await page.getByRole('button', { name: 'Read it back' }).click();
     await page.locator('.bureau-slip[data-kind="margin_note"]').getByRole('button', { name: 'Write it in ✔' }).click();
     await expect.poll(() => fake.notes.length).toBe(1);
-    expect(fake.requests.some((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/shared-table')).toBe(true);
+    expect(fake.requests.some((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/kitchen-quest/api/shared-table')).toBe(true);
     await page.locator('.bureau-slip[data-kind="meal"]').getByRole('button', { name: 'Log it' }).click();
     await expect.poll(() => fake.meals.length).toBe(1);
     // Progress posts are paced (Step 9: about one request a second), so the log's event can take a moment.

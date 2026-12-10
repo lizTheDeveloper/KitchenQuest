@@ -4,10 +4,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
+import { KQ_BASE } from '../build/base';
 import { FIRST_PAINT_TARGET_BYTES } from '../build/budget-plugin';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-const read = (p: string): string => readFileSync(`${dist}${p.replace(/^\//, '')}`, 'utf8');
+/** A dist file by its name or its URL path ('/kitchen-quest/assets/…': the build writes every URL under the base). */
+const read = (p: string): string => readFileSync(`${dist}${(p.startsWith(KQ_BASE) ? p.slice(KQ_BASE.length) : p).replace(/^\//, '')}`, 'utf8');
 
 /** Lines only a stall file or The Season's Table holds (none is in pan.yaml, forms.yaml or a cook file). */
 const STALL_ONLY = ['Price per pound lies; price per serving tells the truth.', 'That onion has made a wise career choice.', 'Local, stored from the autumn harvest'];
@@ -32,9 +34,9 @@ describe('the real build (M6 Step 5)', () => {
     expect(market[0]).toMatch(/^market-[\w-]{8}\.js$/);
     const marketCode = read(`assets/${market[0]}`);
     for (const text of STALL_ONLY) expect(marketCode.includes(text), text).toBe(true);
-    expect(firstPaint).not.toContain(`/assets/${market[0]}`);
+    expect(firstPaint).not.toContain(`${KQ_BASE}assets/${market[0]}`);
     expect(html.includes(market[0])).toBe(false);
-    expect(read('sw.js').includes(`"/assets/${market[0]}"`)).toBe(true);
+    expect(read('sw.js').includes(`"${KQ_BASE}assets/${market[0]}"`)).toBe(true);
     const kb = Buffer.byteLength(marketCode) / 1024;
     console.info(`market chunk ${kb.toFixed(1)} KB`);
     expect(kb).toBeGreaterThan(80);

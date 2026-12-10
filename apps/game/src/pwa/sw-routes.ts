@@ -1,16 +1,18 @@
 /**
  * How the service worker treats each request. Pure, so it is tested in Node; `sw.ts` imports only this.
- * `/api/*` and `/auth/*` are network-only: the worker never caches player data or sign-in tokens.
+ * `base` is the worker's scope path ('/kitchen-quest/'). `<base>api/*` and `<base>auth/*` are network-only: the
+ * worker never caches player data or sign-in tokens. Anything outside `base` (another game on the shared host) is
+ * passed through untouched.
  */
 export type SwRoute = 'precache' | 'shell' | 'network-only' | 'passthrough';
 
-const NEVER_CACHED = ['/api', '/auth'];
-
-export function routeFor(req: { url: string; method: string; mode: string }, origin: string): SwRoute {
+export function routeFor(req: { url: string; method: string; mode: string }, origin: string, base: string): SwRoute {
   if (req.method !== 'GET') return 'passthrough';
   const url = new URL(req.url);
   if (url.origin !== origin) return 'passthrough';
-  if (NEVER_CACHED.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`))) return 'network-only';
+  if (!url.pathname.startsWith(base)) return 'passthrough';
+  const neverCached = [`${base}api`, `${base}auth`];
+  if (neverCached.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`))) return 'network-only';
   if (req.mode === 'navigate') return 'shell';
   return 'precache';
 }

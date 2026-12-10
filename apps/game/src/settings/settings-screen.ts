@@ -1,6 +1,7 @@
 import { SCREEN_TITLES } from '../shell/titles';
 import type { ApiClient } from '../api/client';
 import { type AppContext, type Screen } from '../shell/app';
+import { kqScope } from '../base';
 import { deleteOfflineCopy, skipServiceWorkerOnce } from '../pwa/register';
 import { deleteDeviceData, safeLocalStorage, STORE_KEY, type PlayerSettings } from '../state/store';
 import { h } from '../ui/dom';
@@ -61,9 +62,9 @@ export function settingsScreen(api: ApiClient): Screen {
             // From here on nothing in this tab (a refresh, a setting) may write the data back.
             ctx.store.stopSaving();
             const loggedOut = !nowSignedIn || (await within(api.logout(), DELETE_STEP_MS))?.ok === true;
-            // The offline copy first (Kitchen Quest's caches and its service worker), each bounded by its own
+            // The offline copy first (Kitchen Quest's kq-* caches and its own service worker, never another game's), each bounded by its own
             // timeout: removing the data makes other tabs reload, and they must not find the worker still there.
-            await deleteOfflineCopy(navigator, 'caches' in window ? window.caches : undefined, DELETE_STEP_MS);
+            await deleteOfflineCopy(navigator, 'caches' in window ? window.caches : undefined, kqScope(location.origin), DELETE_STEP_MS);
             const storage = safeLocalStorage();
             if (storage) {
               try {

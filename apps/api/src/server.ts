@@ -9,12 +9,19 @@ import { scheduleRetention } from './jobs/retention.js';
 import { loggerOptions } from './logging/redact.js';
 import { evaluatedAi } from './mentor/eval-gate.js';
 import { LogMailer, SmtpMailer } from './mail/mailer.js';
+import { SendGridMailer } from './mail/sendgrid.js';
 import type { Mailer } from './types.js';
 
 const config = loadConfig(process.env);
 
-// loadConfig guarantees smtpUrl and mailFrom when MAILER=smtp.
-const mailer: Mailer = config.mailer === 'smtp' ? new SmtpMailer(config.smtpUrl!, config.mailFrom!) : new LogMailer();
+// loadConfig guarantees smtpUrl (MAILER=smtp), sendgridApiKey (MAILER=sendgrid) and mailFrom (both), and in production
+// refuses MAILER=sendgrid until the mail provider's DPA is recorded as signed (P-11).
+const mailer: Mailer =
+  config.mailer === 'sendgrid'
+    ? new SendGridMailer(config.sendgridApiKey!, config.mailFrom!)
+    : config.mailer === 'smtp'
+      ? new SmtpMailer(config.smtpUrl!, config.mailFrom!)
+      : new LogMailer();
 
 const sql = postgres(config.databaseUrl);
 const db = drizzle(sql, { schema });

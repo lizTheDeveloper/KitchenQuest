@@ -196,7 +196,7 @@ describe('home kitchen', () => {
     expect(await page.locator('#pan-text').inputValue()).toBe('wasd and arrows');
     expect(await page.evaluate(() => (window as unknown as Hooks).__kqPhaser!())).toBeNull();
     // And it comes back when the player returns.
-    await page.goto(new URL('/#/kitchen', page.url()).toString());
+    await page.goto(new URL('#/kitchen', page.url()).toString());
     await waitForKitchenScene(page);
     expect(await page.locator('#stage canvas').count()).toBe(1);
     expect(app.consoleErrors).toEqual([]);

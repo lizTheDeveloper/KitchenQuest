@@ -81,7 +81,7 @@ describe('mountAgeScreen', () => {
     expect(m.onUnder).toHaveBeenCalledTimes(1);
     expect(m.el.querySelector('#birth-year')).toBeNull();
     expect(m.el.textContent).toContain(UNDER_16_TEXT);
-    expect(m.el.querySelector('a')!.getAttribute('href')).toBe('/#/kitchen');
+    expect(m.el.querySelector('a')!.getAttribute('href')).toBe('/kitchen-quest/#/kitchen');
     expect(m.create()).toBeUndefined();
   });
 });

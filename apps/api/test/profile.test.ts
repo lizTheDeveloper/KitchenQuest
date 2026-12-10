@@ -12,7 +12,7 @@ import { testDb, type Sql } from './helpers/db.js';
 
 const config = loadConfig({
   ...testEnv,
-  APP_ORIGIN: 'https://play.kitchenquest.test',
+  APP_URL: 'https://play.kitchenquest.test/kitchen-quest',
 });
 
 let db: Db;

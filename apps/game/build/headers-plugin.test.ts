@@ -2,11 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { isVerifyPath, referrerMetaFirst, verifyHeaders } from './headers-plugin';
 
 describe('isVerifyPath', () => {
-  test.each(['/auth/verify', '/auth/verify/', '/auth/verify/index.html'])('%s is a verify path', (p) => {
+  test.each(['/kitchen-quest/auth/verify', '/kitchen-quest/auth/verify/', '/kitchen-quest/auth/verify/index.html'])('%s is a verify path', (p) => {
     expect(isVerifyPath(p)).toBe(true);
   });
   test('other paths are not', () => {
-    for (const p of ['/', '/auth/verifyx', '/assets/a.js', '/auth', '/auth/verify/x.js', '/api/auth/verify']) expect(isVerifyPath(p)).toBe(false);
+    for (const p of ['/', '/kitchen-quest/auth/verifyx', '/kitchen-quest/assets/a.js', '/kitchen-quest/auth', '/kitchen-quest/auth/verify/x.js', '/kitchen-quest/api/auth/verify', '/auth/verify', '/precursors/auth/verify']) expect(isVerifyPath(p)).toBe(false);
   });
 });
 
@@ -18,7 +18,7 @@ describe('verifyHeaders middleware', () => {
     return { set, nexted };
   };
   test('sets no-referrer and no-store on the verify page, ignoring the query', () => {
-    expect(run('/auth/verify?token=abc')).toEqual({
+    expect(run('/kitchen-quest/auth/verify?token=abc')).toEqual({
       set: {
         'referrer-policy': 'no-referrer', 'cache-control': 'no-store',
         // Clickjacking: the "Sign me in" button must never be framed by another site.
@@ -28,12 +28,12 @@ describe('verifyHeaders middleware', () => {
     });
   });
   test("the emailed link's path (no slash) is served the verify page's own file, query kept", () => {
-    const req = { url: '/auth/verify?token=abc' };
+    const req = { url: '/kitchen-quest/auth/verify?token=abc' };
     verifyHeaders(req, { setHeader: () => {} } as never, () => {});
-    expect(req.url).toBe('/auth/verify/index.html?token=abc');
-    const slash = { url: '/auth/verify/?token=abc' };
+    expect(req.url).toBe('/kitchen-quest/auth/verify/index.html?token=abc');
+    const slash = { url: '/kitchen-quest/auth/verify/?token=abc' };
     verifyHeaders(slash, { setHeader: () => {} } as never, () => {});
-    expect(slash.url).toBe('/auth/verify/?token=abc');
+    expect(slash.url).toBe('/kitchen-quest/auth/verify/?token=abc');
   });
   test('leaves other paths alone', () => {
     expect(run('/index.html')).toEqual({ set: {}, nexted: 1 });
@@ -46,7 +46,7 @@ describe('verifyHeaders middleware', () => {
       setHeader: (k: string, v: string) => { set[k.toLowerCase()] = v; },
       writeHead: (status: number, headers?: Record<string, string>) => { written = { status, headers }; return res; },
     };
-    verifyHeaders({ url: '/auth/verify/' }, res as never, () => {});
+    verifyHeaders({ url: '/kitchen-quest/auth/verify/' }, res as never, () => {});
     res.writeHead(200, { 'Cache-Control': 'no-cache', 'Content-Type': 'text/html' });
     expect(written).toEqual({ status: 200, headers: { 'Content-Type': 'text/html' } });
     expect(set['cache-control']).toBe('no-store');
