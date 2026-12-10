@@ -6,7 +6,8 @@ import { audit, pseudonymizeAudit } from '../audit/audit.js';
 import { lockSignInEmail } from '../auth/email-lock.js';
 import { lockLiveUser } from '../auth/live-user.js';
 import { SlidingWindowLimiter, sweepPeriodically } from '../auth/rate-limit.js';
-import { requireUser, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from '../auth/session.js';
+import { sessionCookieOptions } from '../auth/cookie.js';
+import { requireUser, SESSION_COOKIE } from '../auth/session.js';
 import type { Config } from '../config.js';
 import { consentHistory, type Tx } from '../consent/ledger.js';
 import {
@@ -425,7 +426,7 @@ export async function accountRoutes(app: FastifyInstance, progressDeps: Pick<Pro
     recentReplies.clear(userId, at.getTime());
     // M7 Step 5 fix round 1 (I1): and every open voice socket of the account closes.
     voiceRegistry.closeUser(userId, 'signed_out');
-    reply.clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS);
+    reply.clearCookie(SESSION_COOKIE, sessionCookieOptions(config.basePath));
     return reply.status(204).send();
   });
 }

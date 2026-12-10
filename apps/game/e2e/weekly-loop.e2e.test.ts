@@ -190,7 +190,7 @@ async function afterCookSignedIn(page: Page, fake: Fake) {
   await page.locator('.after-cook-step', { hasText: 'Log it?' }).getByRole('button', { name: /Undo/ }).click();
   await page.locator('.after-cook-step', { hasText: 'Log it?' }).getByRole('button', { name: /Undo/ }).waitFor({ state: 'detached' });
   // The undo has reached the server (DELETE /meals/:id), not a fixed wait (fix round 1, I2).
-  await untilSynced(page, () => fake.requests.some((r) => r.method() === 'DELETE' && new URL(r.url()).pathname.startsWith('/api/meals/')));
+  await untilSynced(page, () => fake.requests.some((r) => r.method() === 'DELETE' && new URL(r.url()).pathname.startsWith('/kitchen-quest/api/meals/')));
   // Nothing earned is taken back: every grant held before the undo is still held, and XP is no lower.
   const after = await deviceGrants(page);
   expect(after.map((g) => g.id)).toEqual(expect.arrayContaining(before.map((g) => g.id)));
@@ -259,7 +259,7 @@ describe('the weekly loop (M5 Step 12)', () => {
       await afterCookSignedIn(page, fake);
       // The undo is DELETE /meals/:id: no meal log is left, so any meal_logged event already sent went with it (Step 5 I1).
       expect(fake.meals).toEqual([]);
-      expect(fake.requests.filter((r) => r.method() === 'DELETE' && new URL(r.url()).pathname.startsWith('/api/meals/'))).toHaveLength(1);
+      expect(fake.requests.filter((r) => r.method() === 'DELETE' && new URL(r.url()).pathname.startsWith('/kitchen-quest/api/meals/'))).toHaveLength(1);
       await page.getByRole('button', { name: 'Back to the kitchen' }).click();
       await page.waitForFunction(() => location.hash === '#/kitchen');
       const cooked = await card(page);
@@ -299,7 +299,7 @@ describe('the weekly loop (M5 Step 12)', () => {
           await page.clock.install({ time: NOW });
           await page.clock.resume();
           await fakeApi(page, fake, { view: ACCOUNT_VIEW });
-          await page.route((u) => u.pathname.startsWith('/api/'), (route) => (signedIn ? route.fallback() : route.fulfill(json(401, { error: { code: 'unauthorized', message: 'Sign in required' } }))));
+          await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), (route) => (signedIn ? route.fallback() : route.fulfill(json(401, { error: { code: 'unauthorized', message: 'Sign in required' } }))));
         },
       });
       const { page } = app;
@@ -332,7 +332,7 @@ describe('the weekly loop (M5 Step 12)', () => {
       const device = await stored(page);
       const ids = device.progress.events.map((e) => e.id);
       expect(ids).toContain(priorCook.id);
-      expect(fake.requests.map((r) => new URL(r.url()).pathname).filter((p) => p !== '/api/me')).toEqual([]);
+      expect(fake.requests.map((r) => new URL(r.url()).pathname).filter((p) => p !== '/kitchen-quest/api/me')).toEqual([]);
 
       // Sign in. Nothing goes up by itself (C1 ruling); the tap uploads every device event with upload: true (C14),
       // the seeded last-week cook included, and the card shows the field-wise max (C15): nothing drops.

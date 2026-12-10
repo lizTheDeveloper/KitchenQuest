@@ -5,6 +5,7 @@
  * [lawyer] C-39: the 16+ threshold, the wording and the "exactly 16 asks a second question" rule are marked for
  * lawyer review. The year is only compared on this page: it is never sent, stored, logged or put in the URL.
  */
+import { BASE } from '../base';
 export type AgeAnswer = 'ok' | 'under' | 'ask_birthday';
 
 /** How many years back the list goes, from this year. */
@@ -90,7 +91,7 @@ export function mountAgeScreen(el: HTMLElement, opts: { thisYear: number; onOk()
     if (a !== 'under') return;
     done = true;
     const back = make('p');
-    back.append(make('a', { href: '/#/kitchen' }, 'Back to the kitchen'));
+    back.append(make('a', { href: `${BASE}#/kitchen` }, 'Back to the kitchen'));
     el.replaceChildren(make('h2', {}, 'Before we make your account'), make('p', { role: 'status' }, UNDER_16_TEXT), back);
     opts.onUnder();
   });

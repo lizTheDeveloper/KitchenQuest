@@ -18,7 +18,7 @@ describe('app shell', () => {
     app = await openFixture('/');
     const { page } = app;
     await page.locator('#view h1', { hasText: 'Your kitchen' }).waitFor();
-    const verify = await page.goto(new URL('/auth/verify?token=T0K3N', inject('fixtureUrl')).toString());
+    const verify = await page.goto(new URL('auth/verify?token=T0K3N', inject('fixtureUrl')).toString());
     expect(verify!.headers()['x-frame-options']).toBe('DENY');
     await page.getByRole('button', { name: 'Sign me in' }).waitFor();
     // The referrer <meta> stays head's first child even after dev injects /@vite/client.
@@ -38,7 +38,7 @@ describe('app shell', () => {
   it('has no horizontal scroll at 400px', async () => {
     app = await openApp('/', { width: 400 });
     for (const hash of ['#/', '#/settings', '#/nowhere']) {
-      await app.page.goto(new URL(`/${hash}`, inject('baseUrl')).toString());
+      await app.page.goto(new URL(hash, inject('baseUrl')).toString());
       await app.page.reload();
       await app.page.locator('#view h1').waitFor();
       await expectNoHorizontalScroll(app.page);
@@ -76,7 +76,7 @@ describe('app shell', () => {
   it('has no serious accessibility violations', async () => {
     app = await openApp('/');
     await expectNoA11yViolations(app.page, '/');
-    await app.page.goto(new URL('/#/settings', inject('baseUrl')).toString());
+    await app.page.goto(new URL('#/settings', inject('baseUrl')).toString());
     await app.page.locator('#view h1').filter({ hasText: 'Settings' }).waitFor();
     await expectNoA11yViolations(app.page, '#/settings');
   });

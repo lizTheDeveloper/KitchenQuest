@@ -76,7 +76,7 @@ describe('/auth/verify', () => {
     release();
 
     await page.getByText('Signed in as cook@example.com.').waitFor();
-    expect(await page.getByRole('link', { name: 'Into the kitchen' }).getAttribute('href')).toBe('/#/kitchen');
+    expect(await page.getByRole('link', { name: 'Into the kitchen' }).getAttribute('href')).toBe('/kitchen-quest/#/kitchen');
     expect(mock.seen).toHaveLength(1);
 
     // The token is nowhere: not in storage, not in the DOM, not in a Referer.
@@ -132,7 +132,7 @@ describe('/auth/verify', () => {
     await page.getByLabel('No', { exact: true }).check();
     await page.getByRole('button', { name: 'Create my account' }).click();
     await page.getByText('Kitchen Quest accounts are for people aged 16 and over. You can still play on this device without an account.').waitFor();
-    expect(await page.getByRole('link', { name: 'Back to the kitchen' }).getAttribute('href')).toBe('/#/kitchen');
+    expect(await page.getByRole('link', { name: 'Back to the kitchen' }).getAttribute('href')).toBe('/kitchen-quest/#/kitchen');
     expect(await page.locator('#birth-year').count()).toBe(0);
     await expectNoA11yViolations(page, 'under 16');
     await page.waitForTimeout(300);
@@ -152,7 +152,7 @@ describe('/auth/verify', () => {
     const { page } = app;
     await page.getByRole('button', { name: 'Sign me in' }).click();
     await page.getByText('This link has expired or has already been used.').waitFor();
-    expect(await page.locator('a[href="/#/settings"]').count()).toBe(1);
+    expect(await page.locator('a[href="/kitchen-quest/#/settings"]').count()).toBe(1);
   });
 
   it('busy or unreachable: says so and lets the player try again', async () => {
@@ -199,7 +199,7 @@ describe('/auth/verify', () => {
     await page.evaluate(() => {
       const f = document.createElement('iframe');
       f.title = 'framed';
-      f.src = '/auth/verify?token=T0K3N';
+      f.src = '/kitchen-quest/auth/verify?token=T0K3N';
       document.body.append(f);
     });
     const frame = page.frameLocator('iframe[title="framed"]');
@@ -213,7 +213,7 @@ describe('/auth/verify', () => {
     app = await openApp('/auth/verify', { beforeGoto: (page) => mock.install(page) });
     const { page } = app;
     await page.getByText('This sign-in link is incomplete.').waitFor();
-    expect(await page.locator('a[href="/#/settings"]').count()).toBe(1);
+    expect(await page.locator('a[href="/kitchen-quest/#/settings"]').count()).toBe(1);
     expect(await page.locator('#verify').count()).toBe(0);
     expect(mock.seen).toHaveLength(0);
   });
@@ -225,20 +225,20 @@ describe('/auth/verify', () => {
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     for (let i = 0; i < 5 && !(await page.evaluate(() => navigator.serviceWorker.controller !== null)); i++) await page.reload();
     expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
-    const res = await page.goto(new URL('/auth/verify?token=T0K3N', page.url()).toString());
+    const res = await page.goto(new URL('auth/verify?token=T0K3N', page.url()).toString());
     expect(res!.fromServiceWorker()).toBe(false);
     expect(res!.headers()['referrer-policy']).toBe('no-referrer');
     await page.getByRole('button', { name: 'Sign me in' }).click();
     await page.getByText('Signed in as cook@example.com.').waitFor();
-    // Only main.ts registers the worker, at /sw.js with scope /.
+    // Only main.ts registers the worker, at /kitchen-quest/sw.js with scope /kitchen-quest/ (never the shared host's /).
     const regs = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((r) => [r.scope, r.active?.scriptURL]));
-    expect(regs).toEqual([[new URL('/', page.url()).toString(), new URL('/sw.js', page.url()).toString()]]);
+    expect(regs).toEqual([[new URL('/kitchen-quest/', page.url()).toString(), new URL('/kitchen-quest/sw.js', page.url()).toString()]]);
     const cached = await page.evaluate(async () => {
       const urls: string[] = [];
       for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) urls.push(new URL(r.url).pathname);
       return urls;
     });
-    expect(cached.filter((u) => u.startsWith('/auth') || u.startsWith('/api'))).toEqual([]);
+    expect(cached.filter((u) => u.startsWith('/kitchen-quest/auth') || u.startsWith('/kitchen-quest/api'))).toEqual([]);
   });
 
   it('the main app never sends a token it finds in the address', async () => {
@@ -247,7 +247,7 @@ describe('/auth/verify', () => {
     await app.page.locator('h1').first().waitFor();
     await app.page.waitForTimeout(1000);
     expect(mock.seen).toHaveLength(0);
-    expect(app.requests.filter((u) => u.includes('/api/auth/verify'))).toEqual([]);
+    expect(app.requests.filter((u) => u.includes('/kitchen-quest/api/auth/verify'))).toEqual([]);
   });
 });
 
@@ -335,7 +335,7 @@ describe('Settings → Account', () => {
     await page.getByText("Couldn't check this dish against your rules. Treat it as unchecked.").waitFor();
     expect(await chipStatus(page)).toBe('unverified');
 
-    await page.goto(new URL('/#/settings', page.url()).toString());
+    await page.goto(new URL('#/settings', page.url()).toString());
     await page.getByText('Signed in as cook@example.com').waitFor();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'Send me a sign-in link' }).waitFor();

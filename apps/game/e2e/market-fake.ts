@@ -73,9 +73,9 @@ export async function serverApi(page: Page, f: ServerFake, opts: { turn?: 'cappe
     return { proposalId: id, expiresAt: inHalfAnHour(), card };
   };
   const tick = (key: string) => { const row = f.run.items.find((i) => i.key === key); if (row) row.ticked = true; };
-  await page.route((u) => u.pathname.startsWith('/api/'), async (route: Route) => {
+  await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), async (route: Route) => {
     const req = route.request();
-    const path = new URL(req.url()).pathname.replace(/^\/api/, '');
+    const path = new URL(req.url()).pathname.replace(/^\/kitchen-quest\/api/, '');
     const m = req.method();
     f.calls.push(`${m} ${path}`);
     const body = () => req.postDataJSON() as Record<string, unknown>;

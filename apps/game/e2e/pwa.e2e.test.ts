@@ -49,16 +49,16 @@ const cacheKeys = (page: Page) => page.evaluate(() => caches.keys());
 describe('installable PWA', () => {
   it('serves a manifest with three PNG icons', async () => {
     const base = inject('baseUrl');
-    const res = await fetch(new URL('/manifest.webmanifest', base));
+    const res = await fetch(new URL('manifest.webmanifest', base));
     expect(res.status).toBe(200);
     const m = await res.json() as { id: string; name: string; short_name: string; start_url: string; scope: string; display: string; background_color: string; theme_color: string; icons: { src: string; sizes: string; type: string; purpose?: string }[] };
     expect(m).toMatchObject({
-      id: '/', name: 'Kitchen Quest', short_name: 'Kitchen Quest', start_url: '/#/kitchen', scope: '/', display: 'standalone',
+      id: '/kitchen-quest/', name: 'Kitchen Quest', short_name: 'Kitchen Quest', start_url: '/kitchen-quest/#/kitchen', scope: '/kitchen-quest/', display: 'standalone',
       background_color: '#1e1b1d', theme_color: '#1e1b1d',
     });
     expect(m.icons).toHaveLength(3);
     expect(m.icons.filter((i) => i.purpose === 'maskable')).toHaveLength(1);
-    for (const icon of [...m.icons.map((i) => i.src), '/icons/apple-touch-icon.png']) {
+    for (const icon of [...m.icons.map((i) => i.src), '/kitchen-quest/icons/apple-touch-icon.png']) {
       const r = await fetch(new URL(icon, base));
       expect(r.status, icon).toBe(200);
       expect(r.headers.get('content-type'), icon).toMatch(/^image\/png/);
@@ -71,8 +71,8 @@ describe('installable PWA', () => {
     await waitForControl(page);
     // Online, the app reaches the API through the worker's scope; nothing about it may be kept.
     await context.route('**/api/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":"u1","email":"a@b.test"}' }));
-    expect(await page.evaluate(async () => (await (await fetch('/api/me')).json() as { email: string }).email)).toBe('a@b.test');
-    expect(await page.evaluate(async () => (await fetch('/auth/verify?token=abc')).status)).toBeGreaterThan(0);
+    expect(await page.evaluate(async () => (await (await fetch('/kitchen-quest/api/me')).json() as { email: string }).email)).toBe('a@b.test');
+    expect(await page.evaluate(async () => (await fetch('/kitchen-quest/auth/verify?token=abc')).status)).toBeGreaterThan(0);
 
     await context.setOffline(true);
     const errorsBefore = app.consoleErrors.length;
@@ -141,7 +141,7 @@ describe('installable PWA', () => {
     await waitForControl(page);
     const before = await page.evaluate(() => navigator.serviceWorker.controller!.scriptURL);
     // A "new deploy": the registration gets a new worker script, which installs and then waits.
-    await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js?edition=2', { scope: '/' }); });
+    await page.evaluate(async () => { await navigator.serviceWorker.register('/kitchen-quest/sw.js?edition=2', { scope: '/kitchen-quest/' }); });
     const note = page.locator('#sw-update-note');
     await note.waitFor();
     expect(await note.textContent()).toContain("A new edition of the Bureau's handbook is ready. It'll be used next time you open Kitchen Quest.");

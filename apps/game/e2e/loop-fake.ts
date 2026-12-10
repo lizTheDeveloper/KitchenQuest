@@ -53,10 +53,10 @@ export async function fakeApi(page: Page, fake: Fake, opts: FakeOptions): Promis
     consents: ['health_data', 'ai_health'].map((purpose) => ({ purpose, noticeVersion: purpose === 'health_data' ? 'v3' : 'v1', noticeSha256: 'x', method: 'tap', grantedAt: '2026-11-01T00:00:00Z', withdrawnAt: null, endedReason: null, current: true })),
     needsReconsent: [], notices: {},
   };
-  page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) fake.requests.push(r); });
-  await page.route((u) => u.pathname.startsWith('/api/'), async (route: Route) => {
+  page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/kitchen-quest/api/')) fake.requests.push(r); });
+  await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), async (route: Route) => {
     const req = route.request();
-    const path = new URL(req.url()).pathname.replace(/^\/api/, '');
+    const path = new URL(req.url()).pathname.replace(/^\/kitchen-quest\/api/, '');
     const m = req.method();
     const body = () => req.postDataJSON() as Record<string, unknown>;
     if (path === '/me') return route.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] }));

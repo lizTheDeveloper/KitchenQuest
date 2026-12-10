@@ -21,7 +21,7 @@ describe('mentor panel', () => {
     app = await openApp('/', { reducedMotion: true });
     const { page } = app;
     for (const hash of ['#/', '#/map', '#/settings']) {
-      await page.goto(new URL(`/${hash}`, inject('baseUrl')).toString());
+      await page.goto(new URL(hash, inject('baseUrl')).toString());
       await page.reload();
       const btn = page.locator('#pan-button');
       await btn.waitFor();
@@ -56,7 +56,7 @@ describe('mentor panel', () => {
     const { page } = app;
     await page.locator('#pan-button').click();
     // The app's one start-up call (who is signed in) isn't the Pan's.
-    const others = () => app!.requests.filter((u) => new URL(u).pathname !== '/api/me').length;
+    const others = () => app!.requests.filter((u) => new URL(u).pathname !== '/kitchen-quest/api/me').length;
     const before = others();
     await page.locator('#pan-text').fill('thank you');
     await page.locator('#pan-panel').getByRole('button', { name: 'Send', exact: true }).click();
@@ -76,7 +76,7 @@ describe('mentor panel', () => {
     expect(await page.locator('#pan-panel .bubble.pan .bubble-text').nth(2).textContent()).toContain('S-E-S-A-M-E');
     expect(await page.locator('#pan-panel .pan-card').textContent()).toContain('S-E-S-A-M-E');
     // (The card's slip loads its fonts; only API calls count.)
-    expect(app.requests.filter((u) => new URL(u).pathname !== '/api/me').slice(before).filter((u) => new URL(u).pathname.startsWith('/api/'))).toEqual([]);
+    expect(app.requests.filter((u) => new URL(u).pathname !== '/kitchen-quest/api/me').slice(before).filter((u) => new URL(u).pathname.startsWith('/kitchen-quest/api/'))).toEqual([]);
   });
 
   // M7 Step 6: voice.not_yet is gone; the talk control sends and says nothing until Step 9 wires the voice controller.
@@ -104,7 +104,7 @@ describe('mentor panel', () => {
     expect(await page.locator('#pan-talk').getAttribute('aria-pressed')).toBe('false');
     await page.waitForTimeout(500);
     expect(await page.locator('#pan-panel li').count()).toBe(bubbles);
-    expect(app.requests.slice(before).filter((u) => new URL(u).pathname.startsWith('/api/mentor'))).toEqual([]);
+    expect(app.requests.slice(before).filter((u) => new URL(u).pathname.startsWith('/kitchen-quest/api/mentor'))).toEqual([]);
   });
 
   it('Escape closes the panel and focuses the Pan button', async () => {
@@ -164,9 +164,9 @@ const BOTH_CONSENTS = {
 };
 /** Signed in with the AI mentor on: /me, /rules and /me/consents answered; `extra` routes the mentor. */
 const signedIn = (extra: (page: Page) => Promise<unknown>) => async (page: Page) => {
-  await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-  await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-  await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
   await extra(page);
 };
 
@@ -193,7 +193,7 @@ describe('mentor cards, trail and AI backend (M4 Step 10)', () => {
     expect((await page.locator('.recipe-card .recipe-status .chip').textContent())!.toLowerCase()).toContain('blocked');
     expect(await page.textContent('body')).toContain(DISCLAIMER);
     // Nothing went to the server: the AI is off and the rule lives on this device.
-    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/api/mentor'))).toEqual([]);
+    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/kitchen-quest/api/mentor'))).toEqual([]);
     expect(app.consoleErrors).toEqual([]);
   });
 
@@ -205,7 +205,7 @@ describe('mentor cards, trail and AI backend (M4 Step 10)', () => {
       reducedMotion: true,
       seed: PAN_READY,
       beforeGoto: signedIn(async (page) => {
-        await page.route((u) => u.pathname === '/api/mentor/turn', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => {
           turnBodies.push(r.request().postDataJSON());
           return r.fulfill(json(200, {
             conversationId: 'c1', route: 'ai', notice: null, toolTurn: true, actions: [],
@@ -213,7 +213,7 @@ describe('mentor cards, trail and AI backend (M4 Step 10)', () => {
             cards: [{ proposalId: 'P1', expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(), card }],
           }));
         });
-        await page.route((u) => u.pathname === '/api/mentor/proposals/P1/confirm', async (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/proposals/P1/confirm', async (r) => {
           confirms.push(r.request());
           await new Promise((res) => setTimeout(res, 150));
           return r.fulfill(json(200, {
@@ -246,7 +246,7 @@ describe('mentor cards, trail and AI backend (M4 Step 10)', () => {
       reducedMotion: true,
       seed: PAN_READY,
       beforeGoto: signedIn(async (page) => {
-        await page.route((u) => u.pathname === '/api/mentor/turn', (r) => { turns++; return r.fulfill(json(503, { error: { code: 'unavailable', message: 'down' } })); });
+        await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => { turns++; return r.fulfill(json(503, { error: { code: 'unavailable', message: 'down' } })); });
       }),
     });
     const { page } = app;
@@ -281,7 +281,7 @@ describe('mentor cards, trail and AI backend (M4 Step 10)', () => {
     await page.locator('#pan-button').click();
     expect(await page.locator('#pan-panel').getByRole('textbox').count()).toBe(0);
     await page.waitForTimeout(300);
-    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/api/mentor'))).toEqual([]);
+    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/kitchen-quest/api/mentor'))).toEqual([]);
   });
 
   it('cards pass axe and keep focus order', async () => {

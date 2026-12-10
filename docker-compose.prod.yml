@@ -1,0 +1,94 @@
+# Production on the games server: served at https://play.multiversegames.ai/kitchen-quest/
+# Same pattern as the other games there (Grocery Pod, Precursors): Traefik labels on the web container only,
+# PathPrefix + stripprefix at priority 200 (above the play.multiversegames.ai catch-all at 50), an http router that
+# redirects to https, and the existing letsencrypt resolver on the shared `coolify` network.
+#
+# Deploy dir: /opt/kitchen-quest (a clone of this repo), with deploy/.env filled in from deploy/.env.example:
+#   docker compose -f docker-compose.prod.yml --env-file deploy/.env up -d --build
+#
+# web: nginx with the built game; it proxies /kitchen-quest/api/* to api on the private network.
+# api: the Fastify API; migrates and syncs recipes at boot. Never on the coolify network.
+# db:  Postgres 16 with a named volume. Only api can reach it.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/game/Dockerfile
+    container_name: kitchen-quest
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      - coolify
+      - edge
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.middlewares.kitchen-quest-redirect.redirectscheme.scheme=https
+      - traefik.http.middlewares.kitchen-quest-redirect.redirectscheme.permanent=true
+      # The bare /kitchen-quest gets its trailing slash before the prefix is stripped, so the page is inside the
+      # service worker's scope (/kitchen-quest/).
+      - traefik.http.middlewares.kitchen-quest-slash.redirectregex.regex=^https://play\.multiversegames\.ai/kitchen-quest$$
+      - traefik.http.middlewares.kitchen-quest-slash.redirectregex.replacement=https://play.multiversegames.ai/kitchen-quest/
+      - traefik.http.middlewares.kitchen-quest-slash.redirectregex.permanent=true
+      - traefik.http.middlewares.kitchen-quest-strip.stripprefix.prefixes=/kitchen-quest
+      - traefik.http.routers.kitchen-quest-ai-http.rule=Host(`play.multiversegames.ai`) && PathPrefix(`/kitchen-quest`)
+      - traefik.http.routers.kitchen-quest-ai-http.entrypoints=http
+      - traefik.http.routers.kitchen-quest-ai-http.middlewares=kitchen-quest-redirect
+      - traefik.http.routers.kitchen-quest-ai-http.service=kitchen-quest
+      - traefik.http.routers.kitchen-quest-ai.rule=Host(`play.multiversegames.ai`) && PathPrefix(`/kitchen-quest`)
+      - traefik.http.routers.kitchen-quest-ai.entrypoints=https
+      - traefik.http.routers.kitchen-quest-ai.middlewares=kitchen-quest-slash,kitchen-quest-strip
+      - traefik.http.routers.kitchen-quest-ai.priority=200
+      - traefik.http.routers.kitchen-quest-ai.service=kitchen-quest
+      - traefik.http.routers.kitchen-quest-ai.tls.certresolver=letsencrypt
+      - traefik.http.services.kitchen-quest.loadbalancer.server.port=80
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: kitchen-quest-api
+    restart: unless-stopped
+    env_file: deploy/.env
+    environment:
+      DATABASE_URL: postgres://kitchenquest:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@kitchen-quest-db:5432/kitchenquest
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - edge
+      - data
+
+  db:
+    image: postgres:16
+    container_name: kitchen-quest-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kitchenquest
+      POSTGRES_DB: kitchenquest
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - kitchen-quest-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kitchenquest -d kitchenquest"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - data
+
+volumes:
+  kitchen-quest-pg:
+    name: kitchen-quest-pg
+
+networks:
+  coolify:
+    external: true
+  # web <-> api. Not internal: the API sends mail through SendGrid's HTTPS API.
+  edge:
+    name: kitchen-quest-edge
+  # api <-> db only.
+  data:
+    name: kitchen-quest-data
+    internal: true

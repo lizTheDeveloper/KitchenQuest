@@ -17,20 +17,20 @@ afterEach(async () => { await app?.close(); app = null; });
 
 /** Signed in, health_data granted, the book routes answering; every /api request is recorded. */
 async function signedIn(page: Page, sent: Request[]): Promise<void> {
-  page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) sent.push(r); });
-  await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-  await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-  await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, GRANTED)));
-  await page.route((u) => u.pathname === '/api/progress', (r) => r.fulfill(json(200, { view: null })));
-  await page.route((u) => u.pathname === '/api/progress/events', (r) => {
+  page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/kitchen-quest/api/')) sent.push(r); });
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, GRANTED)));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/progress', (r) => r.fulfill(json(200, { view: null })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/progress/events', (r) => {
     const body = r.request().postDataJSON() as { events: { id: string }[] };
     return r.fulfill(json(200, { accepted: body.events.map((e) => ({ clientId: e.id, grants: [] })), duplicate: [], rejected: [], warnings: [], view: null }));
   });
-  await page.route((u) => u.pathname === '/api/shared-table', (r) => r.fulfill(json(201, { id: 'aaaaaaaa-0000-4000-8000-000000000001' })));
-  await page.route((u) => u.pathname === '/api/notes', (r) => (r.request().method() === 'GET'
+  await page.route((u) => u.pathname === '/kitchen-quest/api/shared-table', (r) => r.fulfill(json(201, { id: 'aaaaaaaa-0000-4000-8000-000000000001' })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/notes', (r) => (r.request().method() === 'GET'
     ? r.fulfill(json(200, { notes: [] }))
     : r.fulfill(json(201, { note: { ...(r.request().postDataJSON() as { note: object }).note, id: 'bbbbbbbb-0000-4000-8000-000000000001', check: { status: 'ok', findings: [], severe: false, disclaimer: null } } }))));
-  await page.route((u) => u.pathname === '/api/meals', (r) => r.fulfill(json(201, { meal: { ...(r.request().postDataJSON() as { meal: object }).meal, id: 'cccccccc-0000-4000-8000-000000000001' } })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/meals', (r) => r.fulfill(json(201, { meal: { ...(r.request().postDataJSON() as { meal: object }).meal, id: 'cccccccc-0000-4000-8000-000000000001' } })));
 }
 
 async function cookToTheEnd(page: Page): Promise<void> {
@@ -68,19 +68,19 @@ describe('cook → log (M5 Step 11)', () => {
     const log = page.locator('.bureau-slip[data-kind="meal"]');
     await log.waitFor();
     await log.getByRole('button', { name: 'Log it' }).click();
-    const loggedEvents = () => sent.filter((r) => new URL(r.url()).pathname === '/api/progress/events')
+    const loggedEvents = () => sent.filter((r) => new URL(r.url()).pathname === '/kitchen-quest/api/progress/events')
       .flatMap((r) => (r.postDataJSON() as { events: { kind: string }[] }).events).filter((e) => e.kind === 'meal_logged');
     await expect.poll(() => loggedEvents().length).toBe(1);
 
-    const shared = sent.find((r) => new URL(r.url()).pathname === '/api/shared-table')!;
+    const shared = sent.find((r) => new URL(r.url()).pathname === '/kitchen-quest/api/shared-table')!;
     expect(shared.postData()).not.toMatch(/sam|sister/i);
     expect(shared.postDataJSON()).toMatchObject({ entry: { recipe: SLUG, frame: null, cookedFor: { count: 'two_to_three', who: 'flatmate' } }, confirmed: true, today: expect.any(String) });
-    const notes = sent.filter((r) => new URL(r.url()).pathname === '/api/notes');
+    const notes = sent.filter((r) => new URL(r.url()).pathname === '/kitchen-quest/api/notes');
     for (const r of notes) expect(r.url()).not.toContain('?');
     expect(notes.find((r) => r.method() === 'POST')!.postDataJSON()).toMatchObject({ note: { recipe: SLUG, ops: [{ op: 'add', name: 'lime' }] }, confirmed: true, today: expect.any(String) });
-    const meal = sent.find((r) => new URL(r.url()).pathname === '/api/meals')!;
+    const meal = sent.find((r) => new URL(r.url()).pathname === '/kitchen-quest/api/meals')!;
     expect(meal.postDataJSON()).toMatchObject({ meal: { item: { kind: 'dish', slug: SLUG, servings: 1 } }, confirmed: true });
-    const events = sent.filter((r) => new URL(r.url()).pathname === '/api/progress/events').flatMap((r) => (r.postDataJSON() as { events: { kind: string; mealLogId?: string }[] }).events);
+    const events = sent.filter((r) => new URL(r.url()).pathname === '/kitchen-quest/api/progress/events').flatMap((r) => (r.postDataJSON() as { events: { kind: string; mealLogId?: string }[] }).events);
     expect(events.filter((e) => e.kind === 'meal_logged')).toEqual([expect.objectContaining({ mealLogId: 'cccccccc-0000-4000-8000-000000000001' })]);
     expect(await page.locator('.after-cook').textContent()).not.toMatch(/\bXP\b|streak|\$/i);
 
@@ -99,7 +99,7 @@ describe('cook → log (M5 Step 11)', () => {
     await page.locator('.bureau-slip[data-kind="meal"]').getByRole('button', { name: 'Not now' }).click();
     await page.getByRole('button', { name: 'Back to the kitchen' }).click();
     await page.waitForFunction(() => location.hash === '#/kitchen');
-    const writes = sent.filter((r) => ['/api/shared-table', '/api/notes', '/api/meals'].includes(new URL(r.url()).pathname) && r.method() !== 'GET');
+    const writes = sent.filter((r) => ['/kitchen-quest/api/shared-table', '/kitchen-quest/api/notes', '/kitchen-quest/api/meals'].includes(new URL(r.url()).pathname) && r.method() !== 'GET');
     expect(writes).toEqual([]);
   });
 

@@ -101,7 +101,7 @@ describe('the week (M5 Step 10)', () => {
     // The nudge was answered: none again today.
     const s2 = await stored(page);
     expect(s2.rescue.guest).toMatchObject({ on: today, answered: true }); // M5 final m11: per partition
-    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/api/') && new URL(u).pathname !== '/api/me')).toEqual([]);
+    expect(app.requests.filter((u) => new URL(u).pathname.startsWith('/kitchen-quest/api/') && new URL(u).pathname !== '/kitchen-quest/api/me')).toEqual([]);
     expect(app.consoleErrors).toEqual([]);
   });
 
@@ -131,16 +131,16 @@ describe('the week (M5 Step 10)', () => {
     app = await openApp('/#/settings', {
       reducedMotion: true, seed: PAN_READY,
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-        await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, { consents: [], needsReconsent: [], notices: {} })));
-        await page.route((u) => u.pathname === '/api/progress', (r) => r.fulfill(json(200, { view: null })));
-        await page.route((u) => u.pathname === '/api/mentor/turn', (r) => r.fulfill(json(200, {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, { consents: [], needsReconsent: [], notices: {} })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/progress', (r) => r.fulfill(json(200, { view: null })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => r.fulfill(json(200, {
           conversationId: 'c1', route: 'deterministic', notice: null, toolTurn: false, actions: [],
           parts: [{ kind: 'line', line: card.readback[0] }, { kind: 'go', target: { to: 'market' }, line: { trigger: 'nav.offer', vars: { place: 'the market list' } } }],
           cards: [{ proposalId: 'P1', expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(), card }],
         })));
-        await page.route((u) => u.pathname === '/api/mentor/proposals/P1/confirm', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/proposals/P1/confirm', (r) => {
           confirms.push(r.request());
           return r.fulfill(json(200, {
             trail: { id: 'P1', origin: 'server', kind: 'plan', summary: card.summary, undoUntil: new Date(Date.now() + UNDO_WINDOW_MS).toISOString() },
@@ -171,11 +171,11 @@ describe('the week (M5 Step 10)', () => {
     app = await openApp('/#/plan', {
       reducedMotion: true, seed: PAN_READY,
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-        await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, { consents: [], needsReconsent: [], notices: { health_data: { version: 'v3', text: 'The health notice.' } } })));
-        await page.route((u) => u.pathname === '/api/plans/current', (r) => r.fulfill(json(200, { plan: null, weekStart: '2026-11-09', checks: [] })));
-        await page.route((u) => u.pathname.startsWith('/api/plans/2026'), (r) => r.fulfill(json(403, { error: { code: 'consent_required', message: '', details: { purpose: 'health_data' } } })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, { consents: [], needsReconsent: [], notices: { health_data: { version: 'v3', text: 'The health notice.' } } })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/plans/current', (r) => r.fulfill(json(200, { plan: null, weekStart: '2026-11-09', checks: [] })));
+        await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/plans/2026'), (r) => r.fulfill(json(403, { error: { code: 'consent_required', message: '', details: { purpose: 'health_data' } } })));
       },
     });
     const { page } = app;
@@ -193,10 +193,10 @@ describe('the week (M5 Step 10)', () => {
       reducedMotion: true,
       seed: { ...PAN_READY, localWeek: { plans: [{ weekStart: '2026-11-09', items: [{ day: 6, kind: 'dish', slug: 'india/kerala/parippu', servings: 3 }], hard: false, slot: 'unanswered' }], runs: [] } },
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-        await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-        await page.route((u) => u.pathname === '/api/plans/current', (r) => r.fulfill(json(200, { plan: null, weekStart: '2026-11-09', checks: [] })));
-        await page.route((u) => u.pathname === '/api/plans/2026-11-09', (r) => {
+        await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/plans/current', (r) => r.fulfill(json(200, { plan: null, weekStart: '2026-11-09', checks: [] })));
+        await page.route((u) => u.pathname === '/kitchen-quest/api/plans/2026-11-09', (r) => {
           const body = r.request().postDataJSON() as { plan: unknown };
           puts.push(body);
           return r.fulfill(json(200, { plan: { ...(body.plan as object), id: 'row' }, checks: [] }));

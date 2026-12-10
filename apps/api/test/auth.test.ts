@@ -9,10 +9,11 @@ import { testEnv } from './helpers/config.js';
 import { testDb, type Sql } from './helpers/db.js';
 import type { Db } from '../src/types.js';
 
-const APP_ORIGIN = 'https://play.kitchenquest.test';
+// The game is served under a path on a host it shares with other games.
+const APP_URL = 'https://play.kitchenquest.test/kitchen-quest';
 const env = {
   ...testEnv,
-  APP_ORIGIN,
+  APP_URL,
 };
 const config = loadConfig(env);
 
@@ -100,7 +101,7 @@ describe('magic-link sign-in', () => {
 
     expect(mailer.sent).toHaveLength(1);
     const token = await tokenFor(email);
-    expect(mailer.sent.at(-1)!.text).toContain(`${APP_ORIGIN}/auth/verify?token=${token}`);
+    expect(mailer.sent.at(-1)!.text).toContain(`${APP_URL}/auth/verify?token=${token}`);
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/); // 32 bytes, base64url
 
     const res = await verify(token, true);
@@ -113,7 +114,8 @@ describe('magic-link sign-in', () => {
     expect(header).toHaveLength(1);
     const [pair, ...attrs] = header[0].split('; ');
     expect(pair).toMatch(/^kq_session=[A-Za-z0-9_-]{43}$/);
-    expect(attrs.sort()).toEqual(['HttpOnly', 'Max-Age=2592000', 'Path=/', 'SameSite=Lax', 'Secure']);
+    // Scoped to the game's path, never the whole shared host.
+    expect(attrs.sort()).toEqual(['HttpOnly', 'Max-Age=2592000', 'Path=/kitchen-quest', 'SameSite=Lax', 'Secure']);
 
     const who = await me(sessionCookie(res));
     expect(who.statusCode).toBe(200);
@@ -300,7 +302,7 @@ describe('the magic-link email (N-1)', () => {
     const mail = mailer.sent.at(-1)!;
     // Only these fields: no HTML body, attachments or extra headers.
     expect(Object.keys(mail).sort()).toEqual(['subject', 'text', 'to']);
-    expect(mail.text.match(URL_RE)).toEqual([`${APP_ORIGIN}/auth/verify?token=${token}`]);
+    expect(mail.text.match(URL_RE)).toEqual([`${APP_URL}/auth/verify?token=${token}`]);
     expect(mail.text).not.toMatch(/<[a-z!/]/i); // no markup, so nothing to wrap or track
     // The token is random text, so look only at the words around it.
     const all = `${mail.subject}\n${mail.text.replace(URL_RE, '')}`.toLowerCase();
@@ -324,7 +326,7 @@ describe('sessions', () => {
     expect(out.statusCode).toBe(204);
     const cleared = out.cookies.find((c) => c.name === 'kq_session');
     expect(cleared?.value).toBe('');
-    expect(cleared?.path).toBe('/');
+    expect(cleared?.path).toBe('/kitchen-quest');
     expect(cleared?.maxAge).toBe(0);
     expect((await me(cookie)).statusCode).toBe(401);
   });

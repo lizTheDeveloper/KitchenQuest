@@ -1,12 +1,12 @@
 # Mail provider settings (N-1)
 
-**Item:** N-1 (risk register §6; risks R-06, R-28). **Status:** the provider is not chosen yet (`processors.json`: "Mail provider (TBD)"). These settings are requirements for whichever provider is picked; check each one before `MAILER=smtp` points at it in production, and record the provider, its DPA and its region in `processors.json` (P-11, N-9).
+**Item:** N-1 (risk register §6; risks R-06, R-28). **Status:** the provider is Twilio SendGrid, the studio's existing account (`processors.json`: `mail-provider`), reached with `MAILER=sendgrid` (`SendGridMailer`, `apps/api/src/mail/sendgrid.ts`). In production the API refuses `MAILER=sendgrid` until `processors.json` records the DPA as signed (P-11, N-9). These settings are requirements for the provider; check each one before the first production send, and record the DPA and the region in `processors.json`.
 
 A magic link is a credential for 15 minutes. Whoever can read or rewrite the email can sign in as the player, so the provider must be treated as holding a password, and must learn nothing about the player beyond the address.
 
 ## What the API sends
 
-`SmtpMailer` (`apps/api/src/mail/mailer.ts`) sends one `text/plain; charset=utf-8` part with a from address, a to address, a subject and a text body. No HTML part, so no tracking pixel and no `<a href>` to wrap; no attachments, no custom headers, no `List-Unsubscribe` (it is not a marketing message). The sign-in email holds exactly one URL, `APP_ORIGIN/auth/verify?token=…`, and no health content: no rule, allergy, diet, consent or profile detail. `apps/api/test/mailer.test.ts` and `apps/api/test/auth.test.ts` check both.
+`SendGridMailer` (`apps/api/src/mail/sendgrid.ts`) posts one `text/plain` content part to SendGrid's v3 Mail Send API, with click, open and subscription tracking switched off in the request itself (`tracking_settings`), whatever the account's defaults. `SmtpMailer` (`apps/api/src/mail/mailer.ts`) sends one `text/plain; charset=utf-8` part with a from address, a to address, a subject and a text body. No HTML part, so no tracking pixel and no `<a href>` to wrap; no attachments, no custom headers, no `List-Unsubscribe` (it is not a marketing message). The sign-in email holds exactly one URL, `APP_URL/auth/verify?token=…` (`APP_URL` includes the game's path, e.g. `https://play.multiversegames.ai/kitchen-quest`), and no health content: no rule, allergy, diet, consent or profile detail. `apps/api/test/mailer.test.ts` and `apps/api/test/auth.test.ts` check both.
 
 ## Provider settings
 

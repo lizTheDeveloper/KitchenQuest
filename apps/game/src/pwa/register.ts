@@ -1,3 +1,4 @@
+import { BASE } from '../base';
 import { h } from '../ui/dom';
 
 /** sessionStorage key: this tab's next load must not register the worker (its data was just deleted). */
@@ -17,11 +18,18 @@ export function takeServiceWorkerSkip(session: Storage | null): boolean {
   } catch { return false; }
 }
 
-/** Register the service worker in production builds. Null in dev, where the browser lacks support, or on failure. */
+/** The worker's URL: under the game's path, so the browser never lets it control another game's pages. */
+export const SW_URL = `${BASE}sw.js`;
+
+/**
+ * Register the service worker in production builds, scoped to the game's path ('/kitchen-quest/'): the host is shared
+ * with other games, and a worker scoped to '/' would answer their requests. Null in dev, where the browser lacks
+ * support, or on failure.
+ */
 export async function registerServiceWorker(nav: Navigator, prod: boolean): Promise<ServiceWorkerRegistration | null> {
   if (!prod || !('serviceWorker' in nav)) return null;
   try {
-    return await nav.serviceWorker.register('/sw.js', { scope: '/' });
+    return await nav.serviceWorker.register(SW_URL, { scope: BASE });
   } catch (err) {
     console.warn('Offline play is unavailable: the service worker did not register.', err);
     return null;
@@ -54,14 +62,16 @@ export function noteWaitingUpdate(doc: Document, reg: ServiceWorkerRegistration,
 }
 
 /**
- * "Delete everything on this device" means the offline copy too: unregister the worker, then delete every Kitchen
- * Quest cache (kq-*). Caches that aren't ours are left alone. Each half runs even if the other fails.
- * Resolves after `timeoutMs` at the latest, so a stuck browser API never stops the caller's reload.
+ * "Delete everything on this device" means the offline copy too: unregister Kitchen Quest's worker, then delete every
+ * Kitchen Quest cache (kq-*). The origin is shared with other games: only the registration whose scope is exactly
+ * ours (`scope`, the absolute URL of '/kitchen-quest/', see kqScope) goes, and caches that aren't ours are left alone.
+ * Each half runs even if the other fails. Resolves after `timeoutMs` at the latest, so a stuck browser API never
+ * stops the caller's reload.
  */
-export async function deleteOfflineCopy(nav: Navigator, cacheStorage: CacheStorage | undefined, timeoutMs = 3000): Promise<void> {
+export async function deleteOfflineCopy(nav: Navigator, cacheStorage: CacheStorage | undefined, scope: string, timeoutMs = 3000): Promise<void> {
   const unregister = async () => {
     if (!('serviceWorker' in nav)) return;
-    for (const reg of await nav.serviceWorker.getRegistrations()) await reg.unregister();
+    for (const reg of await nav.serviceWorker.getRegistrations()) if (reg.scope === scope) await reg.unregister();
   };
   const clear = async () => {
     if (!cacheStorage) return;

@@ -1,4 +1,5 @@
 import type { ApiClient } from '../api/client';
+import { BASE } from '../base';
 import type { ApiResult } from '../api/types';
 import { mountAgeScreen } from './age-screen';
 
@@ -8,7 +9,7 @@ const OFFLINE = "Couldn't reach the Bureau. Check your connection and try again.
 type VerifyResult = ApiResult<{ user: { id: string; email: string } }>;
 
 /**
- * The page a sign-in link opens (`/auth/verify?token=…`). The token is read once into this closure and the
+ * The page a sign-in link opens (`/kitchen-quest/auth/verify?token=…`). The token is read once into this closure and the
  * address bar is cleaned at once; it is never stored, logged or put in the DOM. Nothing is sent until the
  * player taps a button (login CSRF): no form, no autofocus, no timer. At most one request is in flight.
  */
@@ -42,7 +43,7 @@ export function startVerifyPage(opts: {
   }
   if (!token) {
     const again = el('p');
-    again.append(link('/#/settings', 'Ask for a new sign-in link in Settings'));
+    again.append(link(`${BASE}#/settings`, 'Ask for a new sign-in link in Settings'));
     root.replaceChildren(h1, el('p', {}, 'This sign-in link is incomplete.'), again);
     return;
   }
@@ -94,7 +95,7 @@ export function startVerifyPage(opts: {
     const email = r.ok ? (r.data as { user?: { email?: unknown } } | null)?.user?.email : undefined;
     if (r.ok && typeof email === 'string') {
       status.textContent = '';
-      finish(el('p', {}, `Signed in as ${email}.`), link('/#/kitchen', 'Into the kitchen'));
+      finish(el('p', {}, `Signed in as ${email}.`), link(`${BASE}#/kitchen`, 'Into the kitchen'));
       opts.onSignedIn?.(email);
       return;
     }
@@ -108,7 +109,7 @@ export function startVerifyPage(opts: {
     if (r.status === 401) {
       status.textContent = '';
       const again = el('p', {});
-      again.append(link('/#/settings', 'Ask for a new sign-in link in Settings'));
+      again.append(link(`${BASE}#/settings`, 'Ask for a new sign-in link in Settings'));
       finish(el('p', {}, 'This link has expired or has already been used.'), again);
       return;
     }

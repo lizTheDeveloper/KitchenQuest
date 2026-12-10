@@ -1,6 +1,7 @@
 import './styles/tokens.css';
 import './styles/components.css';
 import { watchAccount } from './api/account';
+import { kqScope } from './base';
 import { createApiClient } from './api/client';
 import { registerKitchenScreen } from './kitchen/kitchen-screen';
 import { captureInstallPrompt } from './pwa/install';
@@ -47,5 +48,5 @@ watchAccount(api, store, window, document);
 captureInstallPrompt(window);
 // Right after "Delete everything" (in this tab or another) this load stays without the offline copy. A worker
 // that came back meanwhile (another tab's registration still in flight during the delete) is removed again.
-if (takeServiceWorkerSkip(session)) void deleteOfflineCopy(navigator, 'caches' in window ? window.caches : undefined);
+if (takeServiceWorkerSkip(session)) void deleteOfflineCopy(navigator, 'caches' in window ? window.caches : undefined, kqScope(location.origin));
 else void registerServiceWorker(navigator, import.meta.env.PROD).then((reg) => { if (reg) noteWaitingUpdate(document, reg, navigator); });

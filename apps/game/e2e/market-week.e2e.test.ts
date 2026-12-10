@@ -344,7 +344,7 @@ describe('a market week (M6 Step 11)', () => {
       await page.keyboard.press('Escape');
       await cookLabel(page);
       const addRule = async (rule: object) => { f.rules.push({ ...rule, id: `s${f.rules.length + 1}` }); await page.reload(); };
-      const view = async () => (await page.evaluate(() => fetch('/api/progress').then((r) => r.json() as Promise<{ view: ProgressView }>))).view;
+      const view = async () => (await page.evaluate(() => fetch('/kitchen-quest/api/progress').then((r) => r.json() as Promise<{ view: ProgressView }>))).view;
       await rulesChange(page, onServer(f), addRule, view);
       await moveToKerala(page, async () => { f.profile = { country: KERALA.country, region: KERALA.region }; await page.reload(); });
       await proteinCounter(page, addRule);

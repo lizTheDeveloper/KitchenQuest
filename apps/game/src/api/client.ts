@@ -1,12 +1,13 @@
 import { MENTOR_CLIENT_TIMEOUT_MS, type MarginNote, type Plan, type ProgressEvent, type Rule, type Severity, type SharedEntry, type SharedTally } from '@kitchenquest/core/engine';
+import { API_BASE } from '../base';
 import type {
   ApiErrorBody, ApiResult, ConfirmRequest, ConfirmResponse, ConsentPurpose, Consents, ConsentRecord, CurrentPlanResponse, MarketRunResponse, MealEntry, Me,
   NoteSaveResponse, NotesResponse, PantryItem, PlanSaveResponse, Profile, ProgressPostResponse, ProgressResponse, RecipeDetail, RecipeSummary, ReplyPart, StockAction, TurnRequest, TurnResponse,
 } from './types';
 
 /**
- * A typed client for the M2 API, reached same-origin under `/api` (the Vite servers proxy it; in production
- * the reverse proxy does). Every call resolves to an `ApiResult`, never throws, and never retries.
+ * A typed client for the M2 API, reached same-origin under `/kitchen-quest/api` (API_BASE; the Vite servers proxy it,
+ * in production the game's nginx does). Every call resolves to an `ApiResult`, never throws, and never retries.
  */
 export interface ApiClient {
   requestLink(email: string): Promise<ApiResult<{ ok: true }>>;                                            // POST /auth/request (202)
@@ -109,7 +110,7 @@ const MENTOR_TIMEOUT_MS = MENTOR_CLIENT_TIMEOUT_MS;
 
 export function createApiClient(opts: { baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number } = {}): ApiClient {
   const timeoutMs = opts.timeoutMs ?? MENTOR_TIMEOUT_MS;
-  const base = (opts.baseUrl ?? '/api').replace(/\/+$/, '');
+  const base = (opts.baseUrl ?? API_BASE).replace(/\/+$/, '');
   // Bound, so a bare `window.fetch` reference is not called with the wrong `this`.
   const doFetch = opts.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
 

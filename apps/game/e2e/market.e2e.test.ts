@@ -103,9 +103,9 @@ describe('the market (M6 Step 9)', () => {
     app = await openApp('/#/stalls', {
       reducedMotion: true, width: 400, seed: SIGNED_OUT_AI_OFF,
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname.startsWith('/api/'), async (route) => {
+        await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), async (route) => {
           const req = route.request();
-          const path = new URL(req.url()).pathname.replace(/^\/api/, '');
+          const path = new URL(req.url()).pathname.replace(/^\/kitchen-quest\/api/, '');
           if (path === '/me') return route.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] }));
           if (path === '/me/consents') return route.fulfill(json(200, consents));
           if (path === '/profile') return route.fulfill(json(200, { marketDays: [], mealsPerWeek: null, country: null, region: null, mealWindows: [] }));
@@ -184,9 +184,9 @@ describe('the market (M6 Step 9)', () => {
     app = await openApp('/#/stall/bram', {
       reducedMotion: true, width: 400, seed: SIGNED_OUT_AI_OFF,
       beforeGoto: async (page) => {
-        await page.route((u) => u.pathname.startsWith('/api/'), async (route) => {
+        await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), async (route) => {
           const req = route.request();
-          const path = new URL(req.url()).pathname.replace(/^\/api/, '');
+          const path = new URL(req.url()).pathname.replace(/^\/kitchen-quest\/api/, '');
           if (path === '/me') return route.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] }));
           if (path === '/me/consents' && req.method() === 'POST') { granted = true; grants.push(req.postDataJSON()); return route.fulfill(json(201, { consent: {} })); }
           if (path === '/me/consents') {

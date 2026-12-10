@@ -106,8 +106,8 @@ describe('market day (M6 Step 10)', () => {
     app = await openApp('/', {
       reducedMotion: true,
       seed: { ...PAN_READY, firstOpenedAt: new Date().toISOString(), lastOpenedAt: new Date().toISOString(), settings: SETTINGS(true) },
-      beforeGoto: (page) => page.route((u) => u.pathname.startsWith('/api/'), async (route: Route) => {
-        const path = new URL(route.request().url()).pathname.replace(/^\/api/, '');
+      beforeGoto: (page) => page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), async (route: Route) => {
+        const path = new URL(route.request().url()).pathname.replace(/^\/kitchen-quest\/api/, '');
         calls.push(`${route.request().method()} ${path}`);
         if (path === '/me') return route.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] }));
         if (path === '/me/consents') return route.fulfill(json(200, consents));

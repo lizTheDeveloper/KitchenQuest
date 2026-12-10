@@ -16,7 +16,7 @@ export interface ScreenCase {
   path: string;
   open?: (page: Page) => Promise<void>;
   seed?: Partial<PlayerState>;
-  /** Runs before the first navigation: mock `/api/**` here (signed-in screens). */
+  /** Runs before the first navigation: mock `/kitchen-quest/api/**` here (signed-in screens). */
   beforeGoto?: (page: Page) => Promise<unknown>;
   primary: (page: Page) => Locator;
   /** A mentor surface (panel, cards, consent cards, rules screen, Settings): its written content is also held to MENTOR_BANNED. */
@@ -183,9 +183,9 @@ const PAN_READY: Partial<PlayerState> = { intake: { step: 'done' }, aiDisclosure
 const NOTICES = { health_data: { version: 'v3', text: 'We keep your allergies and diet rules so dishes can be checked.' }, ai_health: { version: 'v1', text: 'The AI may see your rules and meals.' } };
 /** Signed in as cook@example.com with no rules and no consents. */
 async function signedInApi(page: Page): Promise<void> {
-  await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-  await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-  await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, { consents: [], needsReconsent: [], notices: NOTICES })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, { consents: [], needsReconsent: [], notices: NOTICES })));
 }
 const BOTH_CONSENTS = {
   consents: ['health_data', 'ai_health'].map((purpose) => ({ purpose, noticeVersion: purpose === 'health_data' ? 'v3' : 'v1', noticeSha256: 'x', method: 'tap', grantedAt: '2026-11-01T00:00:00Z', withdrawnAt: null, endedReason: null, current: true })),
@@ -213,11 +213,11 @@ const PANTRY_CARD = {
  * M4 lines a turn can carry (R9: lines and cards only), so the sweeps read all of them at once.
  */
 async function serverCardsApi(page: Page): Promise<void> {
-  await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-  await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-  await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
   const cards = [SESAME_CARD, TOAST_CARD, MARKET_CARD, PANTRY_CARD];
-  await page.route((u) => u.pathname === '/api/mentor/turn', (r) => r.fulfill(json(200, {
+  await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => r.fulfill(json(200, {
     conversationId: 'c1', route: 'ai', notice: null, toolTurn: true, actions: [],
     parts: [
       ...cards.flatMap((c) => c.readback.map((l) => ({ kind: 'line', line: l }))),
@@ -229,10 +229,10 @@ async function serverCardsApi(page: Page): Promise<void> {
 }
 /** Signed in, AI on, the daily allowance used up: the server says scripted + rate_limited. */
 async function cappedApi(page: Page): Promise<void> {
-  await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-  await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-  await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
-  await page.route((u) => u.pathname === '/api/mentor/turn', (r) => r.fulfill(json(200, {
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => r.fulfill(json(200, {
     conversationId: null, route: 'scripted', parts: [], cards: [], actions: [], notice: 'rate_limited', toolTurn: false,
   })));
 }
@@ -327,23 +327,23 @@ const HEALTH_GRANTED = {
 };
 /** Signed in with health_data: the book, the progress and the after-cook routes answer. */
 export async function loopApi(page: Page): Promise<void> {
-  await page.route((u) => u.pathname === '/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
-  await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
-  await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, HEALTH_GRANTED)));
-  await page.route((u) => u.pathname === '/api/pantry', (r) => r.fulfill(json(200, { items: [] })));
-  await page.route((u) => u.pathname === '/api/progress', (r) => r.fulfill(json(200, { view: VIEW_COOKED })));
-  await page.route((u) => u.pathname === '/api/progress/events', (r) => {
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me', (r) => r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, HEALTH_GRANTED)));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/pantry', (r) => r.fulfill(json(200, { items: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/progress', (r) => r.fulfill(json(200, { view: VIEW_COOKED })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/progress/events', (r) => {
     const body = r.request().postDataJSON() as { events: { id: string }[] };
     return r.fulfill(json(200, { accepted: body.events.map((e) => ({ clientId: e.id, grants: [] })), duplicate: [], rejected: [], warnings: [], view: VIEW_COOKED }));
   });
-  await page.route((u) => u.pathname === '/api/notes', (r) => (r.request().method() === 'GET'
+  await page.route((u) => u.pathname === '/kitchen-quest/api/notes', (r) => (r.request().method() === 'GET'
     ? r.fulfill(json(200, { notes: BOOK_NOTES }))
     : r.fulfill(json(201, { note: { ...(r.request().postDataJSON() as { note: object }).note, id: 'bbbbbbbb-0000-4000-8000-000000000001', check: { status: 'ok', findings: [], severe: false, disclaimer: null } } }))));
-  await page.route((u) => u.pathname.startsWith('/api/notes/'), (r) => r.fulfill({ status: 204 }));
-  await page.route((u) => u.pathname === '/api/shared-table', (r) => r.fulfill(json(201, { id: 'aaaaaaaa-0000-4000-8000-000000000002' })));
-  await page.route((u) => u.pathname === '/api/shared-table/tally', (r) => r.fulfill(json(200, { shared: 2, byRecipe: { [PARIPPU]: 2 } })));
-  await page.route((u) => u.pathname === '/api/meals', (r) => r.fulfill(json(201, { meal: { ...(r.request().postDataJSON() as { meal: object }).meal, id: 'cccccccc-0000-4000-8000-000000000001' } })));
-  await page.route((u) => u.pathname === '/api/plans/current', (r) => r.fulfill(json(200, { plan: null, weekStart: monday, checks: [] })));
+  await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/notes/'), (r) => r.fulfill({ status: 204 }));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/shared-table', (r) => r.fulfill(json(201, { id: 'aaaaaaaa-0000-4000-8000-000000000002' })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/shared-table/tally', (r) => r.fulfill(json(200, { shared: 2, byRecipe: { [PARIPPU]: 2 } })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/meals', (r) => r.fulfill(json(201, { meal: { ...(r.request().postDataJSON() as { meal: object }).meal, id: 'cccccccc-0000-4000-8000-000000000001' } })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/plans/current', (r) => r.fulfill(json(200, { plan: null, weekStart: monday, checks: [] })));
 }
 /** Leela's quest, answered until `stop` holds. */
 async function questTo(page: Page, answer: (panel: string) => string, stop: (p: Page) => Promise<boolean>) {
@@ -380,8 +380,8 @@ const afterCookSignedIn = async (p: Page) => {
 /** Fix round 1 (I1): a server plan card with a ⛔ dish (the account's coconut rule) and a ❓ one, beside the M5 lines. */
 async function planCardApi(page: Page): Promise<void> {
   await loopApi(page);
-  await page.route((u) => u.pathname === '/api/rules', (r) => r.fulfill(json(200, { rules: [{ ...coconutSevere, id: 's1', version: 1 }] })));
-  await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/rules', (r) => r.fulfill(json(200, { rules: [{ ...coconutSevere, id: 's1', version: 1 }] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, BOTH_CONSENTS)));
   const items = [
     { day: 2, kind: 'dish', slug: 'japan/osaka/onigiri', servings: 2 },
     { day: 4, kind: 'dish', slug: FRIJOLES, servings: 4 },
@@ -393,7 +393,7 @@ async function planCardApi(page: Page): Promise<void> {
     unknown: [], dropped: [], offer: null, summary: 'Wednesday: Onigiri; Friday: Frijoles de Olla; Sunday: Parippu Curry.', added: items, basis: '00000000',
     readback: [{ trigger: 'plan.readback', vars: { summary: 'Wednesday: Onigiri; Friday: Frijoles de Olla; Sunday: Parippu Curry' } }],
   };
-  await page.route((u) => u.pathname === '/api/mentor/turn', (r) => r.fulfill(json(200, {
+  await page.route((u) => u.pathname === '/kitchen-quest/api/mentor/turn', (r) => r.fulfill(json(200, {
     conversationId: 'c1', route: 'ai', notice: null, toolTurn: true, actions: [],
     parts: [
       line('plan.readback', card.readback[0].vars), line('plan.unverified_dish', { dish: 'Onigiri' }), line('plan.fewer_than_asked', { count: '2' }),
@@ -405,8 +405,8 @@ async function planCardApi(page: Page): Promise<void> {
 /** Fix round 1 (I2): a partial move: the plan lands, the run's ticks can't follow (`week.move_partial`). */
 async function partialMoveApi(page: Page): Promise<void> {
   await loopApi(page);
-  await page.route((u) => u.pathname === `/api/plans/${monday}`, (r) => r.fulfill(json(200, { plan: { ...(r.request().postDataJSON() as { plan: object }).plan, id: 'row' }, checks: [] })));
-  await page.route((u) => u.pathname === '/api/market-runs', (r) => r.fulfill(json(500, { error: { code: 'internal', message: 'x' } })));
+  await page.route((u) => u.pathname === `/kitchen-quest/api/plans/${monday}`, (r) => r.fulfill(json(200, { plan: { ...(r.request().postDataJSON() as { plan: object }).plan, id: 'row' }, checks: [] })));
+  await page.route((u) => u.pathname === '/kitchen-quest/api/market-runs', (r) => r.fulfill(json(500, { error: { code: 'internal', message: 'x' } })));
 }
 const MOVE_RUN_SEED: Partial<PlayerState> = {
   ...WEEK_SEED,
@@ -675,8 +675,8 @@ const marketWeek = (familyTable: boolean, extra: Partial<PlayerState> = {}): Par
 /** Signed in with the account's rules and consents (the Protein Counter needs health_data, Ruling 17). */
 const stallApi = (opts: { health: boolean; rules: unknown[] }) => async (page: Page) => {
   const consents = opts.health ? HEALTH_GRANTED : { consents: [], needsReconsent: [], notices: NOTICES };
-  await page.route((u) => u.pathname.startsWith('/api/'), (r) => {
-    const path = new URL(r.request().url()).pathname.replace(/^\/api/, '');
+  await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), (r) => {
+    const path = new URL(r.request().url()).pathname.replace(/^\/kitchen-quest\/api/, '');
     if (path === '/me') return r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] }));
     if (path === '/me/consents') return r.fulfill(json(200, consents));
     if (path === '/profile') return r.fulfill(json(200, { marketDays: [], mealsPerWeek: null, country: null, region: null, mealWindows: [] }));
@@ -715,8 +715,8 @@ async function modelCheckOffApi(page: Page): Promise<void> {
     kind: 'check_off', source: 'model', runId: 'run1', got: ['green_chili'], missing: [], summary: 'got green chillies',
     readback: [{ trigger: 'market.checkoff_readback', vars: { summary: 'got green chillies' } }],
   };
-  await page.route((u) => u.pathname.startsWith('/api/'), (r) => {
-    const path = new URL(r.request().url()).pathname.replace(/^\/api/, '');
+  await page.route((u) => u.pathname.startsWith('/kitchen-quest/api/'), (r) => {
+    const path = new URL(r.request().url()).pathname.replace(/^\/kitchen-quest\/api/, '');
     if (path === '/me') return r.fulfill(json(200, { id: 'u1', email: 'cook@example.com', entitlements: [] }));
     if (path === '/me/consents') return r.fulfill(json(200, BOTH_CONSENTS));
     if (path === '/profile') return r.fulfill(json(200, { marketDays: [], mealsPerWeek: null, country: null, region: null, mealWindows: [] }));
@@ -981,7 +981,7 @@ export const SCREENS: ScreenCase[] = [
     label: 'settings: stopping health details (keep or delete)', mentor: true, path: '/#/settings',
     beforeGoto: async (page) => {
       await signedInApi(page);
-      await page.route((u) => u.pathname === '/api/me/consents', (r) => r.fulfill(json(200, {
+      await page.route((u) => u.pathname === '/kitchen-quest/api/me/consents', (r) => r.fulfill(json(200, {
         consents: [{ purpose: 'health_data', noticeVersion: 'v3', noticeSha256: 'x', method: 'tap', grantedAt: '2026-11-01T00:00:00Z', withdrawnAt: null, endedReason: null, current: true }],
         needsReconsent: [], notices: NOTICES,
       })));

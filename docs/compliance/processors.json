@@ -51,17 +51,17 @@
     },
     {
       "id": "mail-provider",
-      "name": "Mail provider (TBD)",
+      "name": "Twilio SendGrid",
       "purpose": "Send magic-link sign-in emails and service notices",
       "data_categories": ["email address", "magic-link token in message body", "no health content (rule)"],
-      "country": "TBD",
-      "contact": "TBD",
+      "country": "US [verify region and transfer mechanism]",
+      "contact": "Twilio Inc. (SendGrid), privacy@twilio.com [verify]",
       "dpa_status": "needed",
-      "retention": "TBD; target logs of 30 days or less, open and click tracking off",
+      "retention": "TBD [verify account settings]; target logs of 30 days or less. Open, click and subscription tracking are switched off in every request (apps/api/src/mail/sendgrid.ts)",
       "training_use": "none required",
-      "deletion_api": "TBD; need suppression-list and recipient deletion (C-8)",
-      "status": "planned M2 (SMTP mailer exists; provider not chosen) / M12",
-      "notes": "Spec says 'existing mailing infrastructure'; identify it and confirm it is a processor, not a joint controller [verify]. See requirement N-1 in risk-register.md; required provider settings are in mail-provider.md."
+      "deletion_api": "SendGrid suppression and contact deletion APIs [verify]; need suppression-list and recipient deletion (C-8)",
+      "status": "chosen (the studio's existing SendGrid account, shared with Grocery Pod); MAILER=sendgrid refuses to start in production until dpa_status is signed",
+      "notes": "The studio's existing mailing infrastructure. Record the DPA (Twilio's Data Protection Addendum) as signed here before the first production send. See requirement N-1 in risk-register.md; required provider settings are in mail-provider.md."
     },
     {
       "id": "glitchtip",
