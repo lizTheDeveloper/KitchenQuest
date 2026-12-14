@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
-    "@cooklang/cooklang": "0.20.0"
+    "@cooklang/cooklang": "0.23.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
