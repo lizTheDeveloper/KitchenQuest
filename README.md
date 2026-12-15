@@ -133,6 +133,42 @@ A checklist for every production deploy:
 - [ ] `docs/compliance/` (`notices/`, `processors.json`) ships in the image: the API reads both at boot.
 - [ ] The game's nginx (`apps/game/deploy/nginx.conf`) sends the security headers in `apps/game/deploy/`; the image copies them in.
 
+### Backups
+
+Nightly since 2026-12-15, on the games server.
+
+| What | Where |
+| --- | --- |
+| Job | `/opt/backups/kitchen-quest-db.sh` (shared helpers in `/opt/backups/lib.sh`), cron `40 3 * * *` UTC, log `/var/log/kitchen-quest-db-backup.log` |
+| Format | `pg_dump -Fc` (custom format, compressed) of `kitchenquest` from `kitchen-quest-db`, checked with `pg_restore -l` before it is kept |
+| Local copies | `/root/backups/kitchen-quest-db/kitchen-quest-db_<YYYY-MM-DD_HHMM>.dump`, 14 days |
+| Off-server copies | `hetzner:/mnt/db-backups/games-server/kitchen-quest-db/`, 14 days (the newest file is always kept) |
+| Keys | Bitwarden secure note **"Kitchen Quest prod secrets (games server)"**: `DATA_KEYS`, `DATA_KEY_ID`, `PSEUDONYM_KEY`, `POSTGRES_PASSWORD` as hidden fields. They are not in the dump (C-2). |
+| Alerts | `hetzner:/opt/monitoring/games-backup-check.sh` (every 6 h) posts to the monitoring Matrix room and emails, like the school DB backup check, when the job reports a failure or no fresh dump has arrived for 26 h |
+
+The push to `hetzner` uses a dedicated key, `/root/.ssh/games_backup_to_hetzner`, which can only write: `rrsync -wo -no-del` as user `gamesbackup`, with no shell, no reads and no deletes. `hetzner` prunes the copies itself. Any failure logs `[backup] kitchen-quest-db: FAILED - ...`, exits non-zero and pushes a `FAIL` status, and `hetzner` turns that into an alert. Run it by hand: `ssh games /opt/backups/kitchen-quest-db.sh`.
+
+Restore:
+
+```bash
+ssh games
+cd /opt/kitchen-quest
+docker compose -f docker-compose.prod.yml --env-file deploy/.env stop api
+docker exec -i kitchen-quest-db pg_restore -U kitchenquest -d kitchenquest --clean --if-exists --no-owner --exit-on-error \
+  < /root/backups/kitchen-quest-db/kitchen-quest-db_<stamp>.dump
+#   (or fetch the file from hetzner:/mnt/db-backups/games-server/kitchen-quest-db/)
+# C-47: before starting the API again, re-apply every account deletion made after the dump was
+# taken (audit_events action 'account.delete'). No script does this yet, so a restored dump can
+# bring back a deleted user's wrapped key until it is done by hand.
+docker compose -f docker-compose.prod.yml --env-file deploy/.env start api
+```
+
+If the server itself is lost, rebuild `deploy/.env` from `deploy/.env.example` plus the Bitwarden note. Without the same `DATA_KEYS`, the sealed health columns in a dump can't be read.
+
+Restore drill, 2026-12-15: the dump was restored into a throwaway `postgres:16` container with no network. Every table's exact row count matched the live database: 27 tables and 29 rows, made up of 26 migrations and 3 canon recipes, since there are no players yet.
+
+Still open for C-35: the dump files are not encrypted as a whole. Health columns are sealed by the app, but other columns, such as `users.email`, are plain text inside a dump. The files are `0600`, readable only by root (and, on `hetzner`, the `gamesbackup` user that receives them). Retention is 14 days, inside C-35's 30.
+
 ## Layout
 
 npm workspaces monorepo.
