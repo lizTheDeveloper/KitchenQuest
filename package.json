@@ -1,10 +1,13 @@
 {
   "name": "kitchenquest",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "description": "Kitchen Quest — a cooking RPG built with Phaser and TypeScript",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @kitchenquest/game",
     "build": "npm run build -w @kitchenquest/game",
