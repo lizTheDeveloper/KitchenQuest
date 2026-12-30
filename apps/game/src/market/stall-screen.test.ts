@@ -143,6 +143,13 @@ describe('a stall (M6 Step 9)', async () => {
     expect([...c.sent, ...d.sent]).toEqual([]);
   });
 
+  test('no rules, no country: a question about US labels is not one the player\'s rules keep out, so nothing says so', () => {
+    expect(market.stalls.bram.questions.some((q) => q.countries !== undefined)).toBe(true);
+    const nowhere = { country: null, region: null };
+    expect(stallPlan(market.stalls.bram, ctxOf([]), nowhere, market.seasonality, new Map()).dropped).toBe(0);
+    expect(stallPlan(market.stalls.bram, ctxOf([avoid('category', 'pork')]), nowhere, market.seasonality, new Map()).dropped).toBeGreaterThan(0);
+  });
+
   test('Family Table: rounds play, no event recorded, no FAQ chips, no text box', async () => {
     const { el, sent } = await open(ft(store()), 'okafor-sato');
     expect(el.querySelector('.stall-faq, .stall-faq-chip')).toBeNull();

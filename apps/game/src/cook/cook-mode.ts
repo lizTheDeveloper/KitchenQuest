@@ -1,8 +1,9 @@
-import { kitchenQuantity, timerSeconds, type ParsedRecipe, type RecipeIngredient, type StepItem } from '@kitchenquest/core/engine';
+import { timerSeconds, type ParsedRecipe, type RecipeIngredient, type StepItem } from '@kitchenquest/core/engine';
 import { content } from '../content';
 import { getMentor } from '../mentor';
 import type { AppContext } from '../shell/app';
 import { isReducedMotion } from '../shell/motion';
+import { kitchenQuantity } from '../ui/amounts';
 import { announce } from '../ui/announce';
 import { showBureauForm } from '../ui/bureau-form';
 import type { BureauForm } from '../content/types';

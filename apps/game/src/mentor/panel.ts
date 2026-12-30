@@ -141,7 +141,14 @@ export function mountMentorPanel(root: HTMLElement, opts: {
    * added), unless the player has scrolled up to read something older.
    */
   let following = true;
-  bubbles.addEventListener('scroll', () => { following = bubbles.scrollHeight - bubbles.scrollTop - bubbles.clientHeight < 24; });
+  let lastTop = 0;
+  bubbles.addEventListener('scroll', () => {
+    // The event for our own scroll lands a frame late, when a card may already have grown: being short of the end is
+    // not the player leaving it. Moving up is.
+    if (bubbles.scrollHeight - bubbles.scrollTop - bubbles.clientHeight < 24) following = true;
+    else if (bubbles.scrollTop < lastTop) following = false;
+    lastTop = bubbles.scrollTop;
+  });
   const follow = () => { if (following) scrollDown(); };
   /** Removes the oldest items past MAX_BUBBLES; a card or trail entry that goes with them is no longer open. */
   const trim = () => {
@@ -164,8 +171,10 @@ export function mountMentorPanel(root: HTMLElement, opts: {
     return li;
   };
 
-  // Every item that changes size after it was added (typed lines, drawn cards, trail entries) keeps the end in view.
+  // Every item that changes size after it was added (typed lines, drawn cards, trail entries) keeps the end in view, and
+  // so does the list itself when it gets shorter (the Form 1-A checklist arriving above it).
   const grown = win !== null && 'ResizeObserver' in win ? new win.ResizeObserver(follow) : null;
+  grown?.observe(bubbles);
 
   const typers = new WeakMap<Element, { finish(): void }>();
   const addBubble = (who: 'pan' | 'you', text: string): void => {
