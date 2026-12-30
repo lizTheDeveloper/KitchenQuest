@@ -175,9 +175,9 @@ export function marketScreen(api: ApiClient, source?: WeekSource): Screen {
         body.replaceChildren(...children);
         if (focusStock !== null) {
           const box = body.querySelector<HTMLElement>(`.stock-control[data-stock-key="${CSS.escape(focusStock)}"]`);
-          (box?.querySelector<HTMLElement>('button') ?? body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusStock)}"]`))?.focus();
+          (box?.querySelector<HTMLElement>('button') ?? body.querySelector<HTMLElement>(`.market-tick[data-key="${CSS.escape(focusStock)}"]`))?.focus();
           focusStock = null;
-        } else if (focused !== null) body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+        } else if (focused !== null) body.querySelector<HTMLElement>(`.market-tick[data-key="${CSS.escape(focused)}"]`)?.focus();
       };
 
       const rowEl = (row: ListItem, done: boolean): HTMLElement => {
