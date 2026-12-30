@@ -3,6 +3,7 @@ import { content } from '../content';
 import { getMentor } from '../mentor';
 import type { AppContext } from '../shell/app';
 import { isReducedMotion } from '../shell/motion';
+import { kitchenQuantity } from '../ui/amounts';
 import { announce } from '../ui/announce';
 import { showBureauForm } from '../ui/bureau-form';
 import type { BureauForm } from '../content/types';
@@ -44,7 +45,7 @@ export interface CookModeSource {
 
 function amount(i: RecipeIngredient): string {
   if (i.quantity === null) return '';
-  const q = String(Math.round(i.quantity * 100) / 100);
+  const q = kitchenQuantity(i.quantity, i.unit);
   return i.unit ? `${q} ${i.unit}` : q;
 }
 

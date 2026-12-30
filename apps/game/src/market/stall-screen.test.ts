@@ -10,7 +10,7 @@ import type { AppContext } from '../shell/app';
 import type { Route } from '../shell/router';
 import { createStore, type PlayerState, type PlayerStore } from '../state/store';
 import { loadMarket } from './content';
-import { panLine, safeText, stallPlan, stallScreen } from './stall-screen';
+import { faqLabel, panLine, safeText, stallPlan, stallScreen } from './stall-screen';
 import { stallsScreen } from './stalls-screen';
 
 const NOW = new Date(2026, 10, 12, 10, 0); // Thursday 12 November 2026, local
@@ -141,6 +141,13 @@ describe('a stall (M6 Step 9)', async () => {
     const d = await open(store(), 'wen');
     d.screen.unmount?.();
     expect([...c.sent, ...d.sent]).toEqual([]);
+  });
+
+  test('no rules, no country: a question about US labels is not one the player\'s rules keep out, so nothing says so', () => {
+    expect(market.stalls.bram.questions.some((q) => q.countries !== undefined)).toBe(true);
+    const nowhere = { country: null, region: null };
+    expect(stallPlan(market.stalls.bram, ctxOf([]), nowhere, market.seasonality, new Map()).dropped).toBe(0);
+    expect(stallPlan(market.stalls.bram, ctxOf([avoid('category', 'pork')]), nowhere, market.seasonality, new Map()).dropped).toBeGreaterThan(0);
   });
 
   test('Family Table: rounds play, no event recorded, no FAQ chips, no text box', async () => {
@@ -509,4 +516,13 @@ describe('the hub, fix round 1', () => {
     expect(games('okafor-sato')).not.toMatch(/tofu/i);
     screen.unmount?.();
   });
+});
+
+test.each([
+  ['can i refreeze meat', 'Can I refreeze meat?'],
+  ["what's ethylene", "What's ethylene?"],
+  ['vegan b12', 'Vegan b12'],
+  ['spice blend allergens', 'Spice blend allergens'],
+])('a FAQ button reads as a question, not as a search: %s', (q, want) => {
+  expect(faqLabel(q)).toBe(want);
 });

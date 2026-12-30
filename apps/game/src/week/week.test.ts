@@ -164,6 +164,9 @@ describe('market list', () => {
     const heads = [...el.querySelectorAll('.market-stall h2')].map((x) => x.textContent);
     expect(heads.length).toBeGreaterThan(0);
     for (const hd of heads) expect(Object.values(content.stallNames)).toContain(hd);
+    // Nothing from the butcher on a lentil list, so no note about how much meat to buy; and there is a way home.
+    expect(el.textContent).not.toMatch(/raw meat/);
+    expect(el.querySelector('a[href="#/kitchen"], a[href="#/"]')).not.toBeNull();
     const box = el.querySelector<HTMLInputElement>('.market-tick')!;
     box.checked = true;
     box.dispatchEvent(new Event('change'));

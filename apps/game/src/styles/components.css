@@ -72,12 +72,24 @@ h1:focus { outline: none; }
 .btn-primary { background: var(--ember); color: var(--iron); }
 .btn-secondary { background: var(--iron-2); color: var(--fg); }
 .btn:disabled { opacity: .6; cursor: default; }
+a.btn, .home-link { display: inline-block; } /* a long link button wraps as one box, never as two broken halves */
+
+/* Small choices on a form: who ate, how much, what changed. The pressed one is filled and ticked, not colour alone. */
+.chip-row { display: flex; flex-wrap: wrap; gap: .6rem; margin: .75rem 3px; }
+.chip-choice {
+  font: inherit; min-width: 2.75rem; min-height: 2.75rem; padding: .25rem .75rem; border: 0; border-radius: 0; cursor: pointer;
+  background: var(--iron-2); color: var(--fg); box-shadow: 0 0 0 3px var(--iron-edge);
+}
+.chip-choice[aria-pressed="true"] { background: var(--ember); color: var(--iron); font-weight: bold; }
+.chip-choice[aria-pressed="true"]::before { content: "✓ " / ""; }
+.chip-choice:disabled { opacity: .6; cursor: default; }
 
 /* Form fields */
 .field { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: .75rem 0; }
 .field label { font-family: var(--body); }
+.field input[type="checkbox"] + label { flex: 1; }
 .field input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--ember); }
-select, input[type="email"] {
+select, input[type="email"], .bureau-slip input[type="text"], .note-form input[type="text"] {
   font: inherit; color: var(--fg); background: var(--iron); border: 3px solid var(--iron-edge);
   border-radius: 0; min-height: 2.75rem; padding: .25rem .5rem;
 }
@@ -102,6 +114,7 @@ input[type="email"] { width: min(100%, 22rem); }
   position: relative; background: var(--parchment); color: var(--parchment-ink);
   padding: 1.5rem 1rem 1rem; margin: 1.75rem 3px 1rem;
   box-shadow: 0 0 0 3px var(--parchment-ink), 0 0 0 6px var(--iron);
+  display: flow-root; /* holds the floated Next/Done button inside the box */
 }
 .dialogue-name {
   position: absolute; top: -1.5rem; left: 0; padding: .125rem .75rem;
@@ -120,7 +133,7 @@ input[type="email"] { width: min(100%, 22rem); }
   background: var(--parchment); color: var(--parchment-ink); padding: 1.25rem 1rem 1rem;
   box-shadow: 0 0 0 3px var(--parchment-ink), 0 0 0 6px var(--iron);
 }
-.bureau-number { font-family: var(--mono); font-size: 1.25rem; letter-spacing: .05em; margin: 0; border-bottom: 2px dashed var(--parchment-ink); }
+.bureau-number { font-family: var(--mono); font-size: 1.25rem; letter-spacing: .05em; margin: 0; border-bottom: 2px dashed currentColor; }
 .bureau-title { margin: .5rem 0 .25rem; color: var(--parchment-ink); }
 .bureau-aside { font-style: italic; margin: 0 0 .5rem; }
 .bureau-fields { margin: .75rem 0; }
@@ -176,22 +189,25 @@ input[type="email"] { width: min(100%, 22rem); }
   width: min(26rem, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto;
   background: var(--iron-2); color: var(--fg); padding: 1rem;
   box-shadow: 0 0 0 3px var(--iron-edge), 0 0 0 6px var(--iron);
+  display: flex; flex-direction: column; /* the conversation takes what is left, so the text box stays in view */
 }
+.pan-panel > * { flex: none; }
 .pan-panel[hidden] { display: none; }
 .pan-head { display: flex; align-items: center; gap: .75rem; }
 .pan-head h2 { margin: 0 auto 0 0; }
-.pan-portrait { font-size: 2rem; line-height: 1; }
-.bubbles { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; max-height: 40vh; overflow-y: auto; }
+.pan-portrait { width: 48px; height: 48px; image-rendering: pixelated; flex: none; }
+.bubbles { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; overflow-y: auto; }
+.pan-panel > .bubbles { flex: 0 1 auto; min-height: 9rem; }
+.bubbles > * { flex: none; }
 .bubble { max-width: 90%; padding: .5rem .75rem; box-shadow: 0 0 0 3px var(--iron-edge); }
 .bubble.pan { align-self: flex-start; background: var(--parchment); color: var(--parchment-ink); }
 .bubble.you { align-self: flex-end; background: var(--iron); color: var(--fg); }
-.pan-form { display: flex; flex-direction: column; gap: .5rem; }
+.pan-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .75rem; align-items: center; }
+.pan-form label { grid-column: 1 / -1; }
 .pan-text {
   font: inherit; color: var(--fg); background: var(--iron); border: 3px solid var(--iron-edge);
   border-radius: 0; padding: .5rem; resize: vertical; width: 100%;
 }
-.pan-talk-row { margin-top: .75rem; }
-#pan-talk[aria-pressed="true"] { background: var(--ember); color: var(--iron); }
 
 /* Pan cards and the write trail: the Bureau form slip, small (M4 Step 10) */
 .pan-item { list-style: none; }
@@ -235,6 +251,7 @@ input[type="email"] { width: min(100%, 22rem); }
 .shelf-item a:hover .shelf-title, .shelf-item a:focus-visible .shelf-title { text-decoration: underline; }
 .shelf-title { font-family: var(--display); font-size: 1.125rem; color: var(--saffron); }
 .shelf-place { margin-right: auto; }
+@media (max-width: 30rem) { .shelf-title { flex: 1 1 100%; } } /* every row alike: the name, then the place and its chip */
 .recipe-card h1, .recipe-card h2 { margin-top: 0; }
 .recipe-place, .recipe-cook { margin: .25rem 0; }
 .recipe-credit { font-style: italic; margin: .25rem 0 .75rem; }
@@ -411,11 +428,14 @@ input[type="search"] {
   box-shadow: 0 0 0 2px var(--iron);
 }
 .map-pin-state.pin-label-start { transform: translate(-22px, 2.4rem); }
+/* Over the pin instead of under it: Haruka's label would otherwise sit on Leela's head. */
+.map-pin-state.pin-label-over { translate: 0 calc(-4.8rem - 100%); }
 .map-pin-state.pin-label-end { transform: translate(calc(-100% + 22px), 2.4rem); }
 @media (max-width: 30rem) {
   .map-pin-state { font-size: .7rem; transform: translate(-50%, 1.5rem); white-space: normal; max-width: 7rem; text-align: center; }
   .map-pin-state.pin-label-start { transform: translate(-22px, 1.5rem); }
   .map-pin-state.pin-label-end { transform: translate(calc(-100% + 22px), 1.5rem); }
+  .map-pin-state.pin-label-over { translate: 0 calc(-3rem - 100%); }
 }
 .quest-panel {
   max-width: 60rem; margin: .5rem auto; padding: .75rem 1rem; background: var(--parchment); color: var(--parchment-ink);
@@ -461,7 +481,11 @@ input[type="search"] {
 .plan-add-row label { flex-basis: 100%; }
 .plan-add-select, .frame-form select { min-width: 0; max-width: 100%; }
 .plan-slot, .rescue { border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 0.75rem; margin: 0.75rem 0; }
-.market-row { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: center; margin: 0.35rem 0; overflow-wrap: anywhere; }
+.market-row { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin: 0; padding: 0.6rem 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); overflow-wrap: anywhere; }
+.market-row > label { flex: 1 1 10rem; min-width: 0; }
+.market-tick { width: 1.5rem; height: 1.5rem; margin: 0; flex: none; accent-color: var(--ember); }
+.market-stall { margin: 1.25rem 0; }
+.market-amount { font-weight: 700; }
 .market-for { font-size: 0.9em; opacity: 0.85; }
 .frame-slot { border: 1px solid rgba(255, 255, 255, 0.2); margin: 0.5rem 0; min-width: 0; }
 .frame-candidate label { overflow-wrap: anywhere; }
@@ -469,8 +493,10 @@ input[type="search"] {
 .pan-go { max-width: 100%; white-space: normal; text-align: left; }
 
 /* The market (M6 Step 9): the hub's stall list, a stall's keeper, its round and its FAQ chips. Readable at 320 px. */
-.stalls-list, .stall-options, .stall-faq-chips { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.5rem; }
+.stalls-list, .stall-options, .stall-faq-chips { list-style: none; padding: 0; margin: 0.75rem 3px; display: grid; gap: 0.9rem; }
 .stall-button, .stall-option, .stall-faq-chip { width: 100%; max-width: 40rem; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.stall-tips { margin: 1rem 0; }
+.stall-faq { margin: 1.5rem 0; }
 .stall-button { display: grid; gap: 0.15rem; }
 .stall-button-name { font-family: var(--display); }
 .stall-button-games { font-size: 0.9em; }
@@ -490,4 +516,4 @@ input[type="search"] {
 .stall-speaker { font-weight: bold; }
 .stall-chalkboard { overflow-x: auto; max-width: 100%; }
 .stall-chalkboard table { border-collapse: collapse; }
-.stall-chalkboard th, .stall-chalkboard td { text-align: left; padding: 0.15rem 0.5rem; border-bottom: 1px solid var(--parchment-ink); }
+.stall-chalkboard th, .stall-chalkboard td { overflow-wrap: normal; text-align: left; padding: 0.15rem 0.5rem; border-bottom: 1px solid var(--parchment-ink); }

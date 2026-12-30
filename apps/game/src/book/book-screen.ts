@@ -10,6 +10,7 @@ import { RouteNotFound, type AppContext, type Screen } from '../shell/app';
 import { routeHref } from '../shell/router';
 import { SCREEN_TITLES } from '../shell/titles';
 import { contentText, h } from '../ui/dom';
+import { homeLink } from '../ui/home-link';
 import { copy } from '../content/copy';
 import { cookWithNotes } from '../cook/with-notes';
 import { BOOK_FILE_NAME, bookFile, redactNotes } from './book-export';
@@ -114,7 +115,7 @@ function render(
   const tail = [h('div', { class: 'button-row' }, download), status];
   const unread = data.unread ? h('p', { class: 'book-notes-unread' }, NOTES_UNREAD) : null;
   const back = h('p', null, h('a', { href: routeHref({ name: 'book', slug: null }) }, 'Back to the Recipe Book'));
-  if (slug === null) { el.replaceChildren(...bookIndex(pages), ...(unread ? [unread] : []), ...tail); return; }
+  if (slug === null) { el.replaceChildren(...bookIndex(pages), ...(unread ? [unread] : []), ...tail, h('p', null, homeLink())); return; }
   const page = pages.dishes.find((p) => p.slug === slug);
   // Never a page for a dish not taught (or sacred, C39), and never its name.
   if (page === undefined) { el.replaceChildren(h('h1', { tabindex: -1 }, SCREEN_TITLES.book), h('p', null, NOT_IN_BOOK), back); return; }

@@ -769,3 +769,27 @@ test('N5: a child turn while the week code loads: the plan card is never drawn',
   expect(root.querySelector('.pan-card')).toBeNull();
   expect(root.querySelector('.pan-card-item')).toBeNull();
 });
+
+test('the panel follows a card or a line that grows after it was added, unless the player scrolled up', () => {
+  const seen: { fire: () => void }[] = [];
+  const RO = class { constructor(cb: () => void) { seen.push({ fire: cb }); } observe() {} unobserve() {} disconnect() {} };
+  const was = window.ResizeObserver;
+  window.ResizeObserver = RO as unknown as typeof ResizeObserver;
+  try {
+    const { root, pan } = mount();
+    const list = root.querySelector<HTMLElement>('.bubbles')!;
+    let height = 500;
+    Object.defineProperty(list, 'scrollHeight', { get: () => height });
+    Object.defineProperty(list, 'clientHeight', { get: () => 200 });
+    pan.say('thanks');
+    height = 900; // the card is drawn, before the event for the panel's own scroll arrives
+    list.dispatchEvent(new Event('scroll'));
+    seen.at(-1)!.fire();
+    expect(list.scrollTop).toBe(900);
+    list.scrollTop = 100; // reading something older
+    list.dispatchEvent(new Event('scroll'));
+    height = 1200;
+    seen.at(-1)!.fire();
+    expect(list.scrollTop).toBe(100);
+  } finally { window.ResizeObserver = was; }
+});
