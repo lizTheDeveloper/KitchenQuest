@@ -59,6 +59,15 @@ const FIELD: Readonly<Record<IntakeStep, string>> = {
   market_day: 'market_day', meals_per_week: 'meals_per_week', region: 'region', allergies: 'rules', pantry: 'pantry',
 };
 
+/** US state names typed with no country. Not Georgia: on its own that is the country. */
+const US_STATES: ReadonlySet<string> = new Set([
+  'alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware', 'florida', 'hawaii', 'idaho', 'illinois',
+  'indiana', 'iowa', 'kansas', 'kentucky', 'louisiana', 'maine', 'maryland', 'massachusetts', 'michigan', 'minnesota', 'mississippi', 'missouri',
+  'montana', 'nebraska', 'nevada', 'new hampshire', 'new jersey', 'new mexico', 'new york', 'north carolina', 'north dakota', 'ohio', 'oklahoma',
+  'oregon', 'pennsylvania', 'rhode island', 'south carolina', 'south dakota', 'tennessee', 'texas', 'utah', 'vermont', 'virginia', 'washington',
+  'west virginia', 'wisconsin', 'wyoming', 'washington state', 'northern california', 'southern california',
+]);
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const joinAnd = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)!}`);
 /** The answer as code reads it: page-event lookalikes removed (§7.6b.4), normalised, trailing punctuation gone. */
@@ -116,7 +125,10 @@ export function parseIntakeAnswer(
       const place = raw.replace(/[.!?]+$/, '').replace(REGION_LEAD, '').trim();
       if (place === '' || place.length > REGION_MAX) return { kind: 'unparsed' };
       const comma = place.lastIndexOf(',');
-      const card = comma < 0
+      // "California", "Oakland, California": a US state is a region, not a country (it hid every US question and season).
+      const card = US_STATES.has(normalizeName(place.slice(comma + 1)))
+        ? buildProfileCard({ region: place, country: 'USA' })
+        : comma < 0
         ? buildProfileCard({ country: place, region: null })
         : buildProfileCard({ region: place.slice(0, comma).trim() || null, country: place.slice(comma + 1).trim() || null });
       return { kind: 'card', card };
@@ -209,7 +221,7 @@ export function createIntake(deps: {
   let expecting: Intake['expecting'] = null;
   let started = false;
   let rulesStamped = false;
-  const ticks = new Map<string, 'stamped' | 'skipped' | 'earlier'>();
+  const ticks = new Map<string, 'stamped' | 'none' | 'skipped' | 'earlier'>();
 
   const say = (trigger: string, vars: Record<string, string> = {}): PanItem => ({ kind: 'said', said: dialogue.say(trigger, vars) });
   const ref = (l: LineRef): PanItem => say(l.trigger, l.vars);
@@ -232,10 +244,10 @@ export function createIntake(deps: {
       const tick = ticks.get(f.key);
       return h('li', { class: `intake-field${tick === 'stamped' ? ' is-stamped' : ''}`, 'data-field': f.key },
         contentText('span', f.label, { class: 'intake-label' }),
-        h('span', { class: 'intake-tick' }, tick === 'stamped' ? '✔ Stamped' : tick === 'skipped' ? 'Skipped' : tick === 'earlier' ? 'Answered earlier' : 'Not yet'));
+        h('span', { class: 'intake-tick' }, tick === 'stamped' ? '✔ Stamped' : tick === 'none' ? '✔ None' : tick === 'skipped' ? 'Skipped' : tick === 'earlier' ? 'Answered earlier' : 'Not yet'));
     }));
   };
-  const tick = (field: string, how: 'stamped' | 'skipped') => {
+  const tick = (field: string, how: 'stamped' | 'none' | 'skipped') => {
     if (how === 'skipped' && ticks.get(field) === 'stamped') return;
     ticks.set(field, how);
     drawChecklist();
@@ -371,7 +383,7 @@ export function createIntake(deps: {
       return aiNow()?.reply({ kind: 'text', text }, c) ?? engine.reply(text, c);
     }
     switch (parsed.kind) {
-      case 'none': return reply([say('intake.allergies.none'), ...(await moveOn())]);
+      case 'none': tick(FIELD.allergies, 'none'); return reply([say('intake.allergies.none'), ...(await moveOn())]);
       case 'done': return reply(await moveOn());
       case 'card': {
         const saved = onFile(parsed.card);

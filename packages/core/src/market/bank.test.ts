@@ -130,7 +130,7 @@ describe('questionStatus and stallBank (spec §2.2, §3.5)', () => {
 
   test('stallBank reports how many were dropped, never which', () => {
     const b = stallBank(BRAM, ctx([NO_PORK]));
-    expect(b.dropped).toBe(3); // pork, lard and the US-only label (no country)
+    expect(b.dropped).toBe(2); // pork and lard; the US-only label is about the country, not the rules
     expect(Object.keys(b).sort()).toEqual(['dropped', 'questions', 'variant']);
     expect(JSON.stringify(b)).not.toContain('bram-pork-shoulder');
     expect(JSON.stringify(b)).not.toContain('bram-lard-pastry');

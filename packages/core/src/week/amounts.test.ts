@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { RecipeIngredient } from '../recipe/types';
-import { formatAmounts, listAmounts } from './amounts';
+import { formatAmounts, kitchenQuantity, listAmounts } from './amounts';
 import { canon, dish, graph, MONDAY, planCtx, PORK, STALLS, avoid } from './fixtures';
 import { marketList } from './market-list';
 import type { Plan, PlanItem } from './plan';
@@ -71,8 +71,8 @@ describe('listAmounts (Ruling 12)', () => {
       { quantity: null, unit: 'a handful', text: 'a handful' },
       { quantity: null, unit: 'to taste', text: 'to taste' },
     ]);
-    // Thirds round to two places; a tiny amount is never "0".
-    expect(formatAmounts(listAmounts([l(1, 'tsp', 1 / 3)]))).toBe('0.33 tsp');
+    // A third reads as a cook's fraction; a tiny amount is never "0".
+    expect(formatAmounts(listAmounts([l(1, 'tsp', 1 / 3)]))).toBe('⅓ tsp');
     expect(formatAmounts(listAmounts([l(1, 'g', 1 / 1000)]))).toBe('0.001 g');
     expect(formatAmounts([])).toBe('');
   });
@@ -98,7 +98,7 @@ describe('listAmounts (Ruling 12)', () => {
     const dal = list.find((i) => i.ingredientId === 'moong_dal')!;
     expect(dal.amounts).toEqual([{ quantity: 200, unit: 'g', text: '200 g' }]);
     const turmeric = list.find((i) => i.ingredientId === 'turmeric')!;
-    expect(turmeric.amounts).toEqual([{ quantity: 0.5, unit: 'tsp', text: '0.5 tsp' }]);
+    expect(turmeric.amounts).toEqual([{ quantity: 0.5, unit: 'tsp', text: '½ tsp' }]);
     const shallots = list.find((i) => i.ingredientId === 'shallot')!;
     expect(shallots.amounts).toEqual([{ quantity: 6, unit: null, text: '6' }]);
     const fr = canon.get(FRIJOLES)!;
@@ -125,4 +125,11 @@ describe('listAmounts (Ruling 12)', () => {
     expect(swapped.swappedFor).toEqual([FRIJOLES]);
     expect('amounts' in swapped).toBe(false);
   });
+});
+
+test.each([
+  [0.25, 'tsp', '¼'], [0.75, 'tsp', '¾'], [1.5, 'tbsp', '1½'], [0.33, 'cup', '⅓'], [0.5, null, '½'], [2, 'tsp', '2'],
+  [0.4, 'tsp', '0.4'], [1.5, 'kg', '1.5'], [0.5, 'g', '0.5'], [0.5, 'cloves', '0.5'],
+] as const)('kitchenQuantity: %s %s → %s', (q, unit, want) => {
+  expect(kitchenQuantity(q, unit)).toBe(want);
 });

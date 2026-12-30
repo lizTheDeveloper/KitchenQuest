@@ -5,6 +5,7 @@ import { kqScope } from '../base';
 import { deleteOfflineCopy, skipServiceWorkerOnce } from '../pwa/register';
 import { deleteDeviceData, safeLocalStorage, STORE_KEY, type PlayerSettings } from '../state/store';
 import { h } from '../ui/dom';
+import { homeLink } from '../ui/home-link';
 import { content } from '../content';
 import { accountSection } from './account-section';
 import { installSection } from './install-section';
@@ -112,6 +113,7 @@ export function settingsScreen(api: ApiClient): Screen {
         account.el,
         pan.el,
         install.el,
+        h('p', null, homeLink()),
       );
     },
     unmount() { for (const stop of stops) stop(); stops = []; },

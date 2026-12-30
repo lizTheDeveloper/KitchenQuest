@@ -24,6 +24,9 @@ describe('parseIntakeAnswer (AI off)', () => {
     ['meals_per_week', 'maybe four', { kind: 'card', card: { patch: { mealsPerWeek: 4 } } }],
     ['region', 'Pacific Northwest, USA', { kind: 'card', card: { patch: { region: 'Pacific Northwest', country: 'USA' } } }],
     ['region', 'Portugal', { kind: 'card', card: { patch: { region: null, country: 'Portugal' } } }],
+    ['region', 'California', { kind: 'card', card: { patch: { region: 'California', country: 'USA' } } }],
+    ['region', 'Oakland, California', { kind: 'card', card: { patch: { region: 'Oakland, California', country: 'USA' } } }],
+    ['region', 'Georgia', { kind: 'card', card: { patch: { region: null, country: 'Georgia' } } }],
     ['allergies', 'none', { kind: 'none' }],
     ['allergies', 'severe peanut allergy', { kind: 'card', card: { kind: 'rule', severe: true } }],
     ['allergies', 'peanuts', { kind: 'card', card: { kind: 'rule', rule: { target: { ids: ['peanut'] } } } }],
@@ -286,6 +289,15 @@ describe('createIntake', () => {
     expect(m.panTexts()).toHaveLength(1);
     expect(lines('intake.region.ask')).toContain(m.lastPan());
     expect([...m.root.querySelectorAll('.intake-tick')].map((t) => t.textContent)).toEqual(['Answered earlier', 'Answered earlier', 'Not yet', 'Not yet', 'Not yet']);
+  });
+
+  test('"none" at allergies fills the row in, so an answered question never reads "Not yet"', async () => {
+    const m = setup({ patch: { intake: { step: 'allergies' } } });
+    m.panel.open();
+    m.intake.start();
+    await flush();
+    await m.send('none');
+    expect(m.root.querySelector('[data-field="rules"] .intake-tick')!.textContent).toBe('✔ None');
   });
 
   test('intake completes with every step skipped', async () => {

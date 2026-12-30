@@ -96,8 +96,10 @@ export function stallBank(
 ): { variant: StallVariant; questions: StallQuestion[]; dropped: number } {
   const variant = stallVariant(stall, ctx);
   const all = [...sideOf(stall, variant).questions, ...seasonal];
-  const questions = all.filter((q) => inScope(q, ctx.country) && questionStatus(q, ctx) === 'ok');
-  return { variant, questions, dropped: all.length - questions.length };
+  // A question about another country's labels is simply not this player's; `dropped` is only what their rules keep out.
+  const here = all.filter((q) => inScope(q, ctx.country));
+  const questions = here.filter((q) => questionStatus(q, ctx) === 'ok');
+  return { variant, questions, dropped: here.length - questions.length };
 }
 
 /**
