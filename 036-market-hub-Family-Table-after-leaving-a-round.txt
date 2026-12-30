@@ -1,0 +1,6 @@
+WARN [.WebGL-0x3b74001a5400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+WARN [.WebGL-0x3b74001a5400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+WARN [.WebGL-0x3b74001a5400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+WARN [.WebGL-0x3b74001a5400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+d FOCUS h1."The Market"
+m FOCUS h1."The Market"

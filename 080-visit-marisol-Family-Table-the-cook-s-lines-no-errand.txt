@@ -1,0 +1,6 @@
+WARN [.WebGL-0x4bc008e1e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+WARN [.WebGL-0x4bc008e1e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+WARN [.WebGL-0x4bc008e1e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+WARN [.WebGL-0x4bc008e1e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+d FOCUS button.btn.btn-primary.dialogue-next"Next"
+m FOCUS button.btn.btn-primary.dialogue-next"Next"

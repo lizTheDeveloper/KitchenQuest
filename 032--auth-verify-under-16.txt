@@ -1,0 +1,2 @@
+d FOCUS h2."Before we make your account"
+m FOCUS h2."Before we make your account"

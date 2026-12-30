@@ -1,0 +1,2 @@
+d FOCUS button.btn.btn-secondary"Stop, and keep what is saved"
+m FOCUS button.btn.btn-secondary"Stop, and keep what is saved"
