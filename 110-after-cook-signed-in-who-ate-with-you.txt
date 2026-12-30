@@ -1,0 +1,2 @@
+d FOCUS div.slip-readback"Who was at the table? Optional"
+m FOCUS div.slip-readback"Who was at the table? Optional"

@@ -1,0 +1,2 @@
+d FOCUS p.trail-text"🗓 Planned: Sunday: Parippu Cu"
+m FOCUS p.trail-text"🗓 Planned: Sunday: Parippu Cu"

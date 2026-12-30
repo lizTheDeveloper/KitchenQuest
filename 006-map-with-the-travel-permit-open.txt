@@ -1,0 +1,4 @@
+WARN [.WebGL-0x8a4001a6600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+WARN [.WebGL-0x8a4001a6600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+d FOCUS h2.bureau-title"Travel Permit"
+m FOCUS h2.bureau-title"Travel Permit"

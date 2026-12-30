@@ -1,0 +1,2 @@
+d FOCUS h3.bureau-title"Declaration of an Allergy"
+m FOCUS h3.bureau-title"Declaration of an Allergy"
