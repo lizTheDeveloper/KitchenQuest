@@ -3,7 +3,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createApiClient } from './api/client';
 import { content } from './content';
-import { countEvent, startCount } from './count/count';
+import { startCount } from './count/count';
+import { countEvent } from './count/events';
 import { mountMentor } from './mentor';
 import { pageMode } from './mode';
 import { settingsScreen } from './settings/settings-screen';

@@ -2,7 +2,6 @@ import './styles/tokens.css';
 import './styles/components.css';
 import { watchAccount } from './api/account';
 import { kqScope } from './base';
-import { startCount } from './count/count';
 import { createApiClient } from './api/client';
 import { registerKitchenScreen } from './kitchen/kitchen-screen';
 import { captureInstallPrompt } from './pwa/install';
@@ -43,7 +42,8 @@ const store = createStore(playerStorage(), window, () => { skipServiceWorkerOnce
 initProgress(api, store, window);
 mountApp(document, { store, now: () => new Date() });
 // Visit counts, on the play site only: never the rules or anything about health (count/count.ts).
-startCount(store, window);
+// Loaded on its own, so first paint doesn't carry it, and not at all in classroom mode. If it can't load, nothing is counted.
+if (pageMode() === null) void import('./count/count').then((m) => { m.startCount(store, window); }, () => undefined);
 
 // Who is signed in, and their rules: on start, when the connection comes back and when the app is shown again.
 // Nothing else calls the API on load; a sign-in token in this page's address is never read here (only /auth/verify does, on a tap).
