@@ -154,6 +154,25 @@ describe('market list', () => {
     expect(forText(items[2])).toBe('for Parippu Curry, swapped');
   });
 
+  test('two rows ticked one right after the other are both kept, and finishing at once waits for them', async () => {
+    const s = store();
+    createWeekStore({ store: s }).savePlan(plan([dish(0, PARIPPU)]));
+    const el = document.createElement('div');
+    document.body.append(el);
+    await marketScreen(noClient).mount(el, { name: 'market' }, appCtx(s));
+    await flush();
+    const [a, b] = [...el.querySelectorAll<HTMLInputElement>('.market-tick')];
+    for (const box of [a, b]) { box.checked = true; box.dispatchEvent(new Event('change')); }
+    el.querySelector<HTMLButtonElement>('.market-done')!.click();
+    await flush();
+    await flush();
+    const box = (key: string) => el.querySelector<HTMLInputElement>(`.market-tick[data-key="${CSS.escape(key)}"]`)!;
+    expect([a, b].map((x) => box(x.dataset.key!).checked)).toEqual([true, true]);
+    expect(s.get().localPantry.filter((p) => p.source === 'market')).toHaveLength(2);
+    expect(el.querySelector('.market-done')).toBeNull();
+    el.remove();
+  });
+
   test('the screen: a box per row with its ❓ badge; ticking writes the pantry; the stall headings are named', async () => {
     const s = store();
     createWeekStore({ store: s }).savePlan(plan([dish(0, PARIPPU)]));

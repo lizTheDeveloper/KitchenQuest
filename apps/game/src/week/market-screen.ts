@@ -152,6 +152,9 @@ export function marketScreen(api: ApiClient, source?: WeekSource): Screen {
       if (run !== null) rememberRun(run, who);
 
       let busy = false;
+      /** Ticks go one at a time, in the order they were made, and each box shows what the player asked for meanwhile. */
+      let ticks: Promise<void> = Promise.resolve();
+      const wanted = new Map<string, boolean>();
       const draw = () => {
         const items = run?.items ?? preview ?? [];
         const done = run !== null && run.doneAt !== null;
@@ -197,7 +200,7 @@ export function marketScreen(api: ApiClient, source?: WeekSource): Screen {
           return h('li', { class: 'market-row', 'data-key': row.key }, ...words(), badge ? ' ' : null, badge, ...extra);
         }
         const box = h('input', { type: 'checkbox', id, class: 'market-tick', 'data-key': row.key, checked: row.ticked });
-        box.checked = row.ticked;
+        box.checked = wanted.get(row.key) ?? row.ticked;
         // An out-of-stock row is never ticked (its Undo puts it back), and a stall swap's row is undone, never unticked.
         box.disabled = done || row.outOfStock === true || row.stockSwap !== undefined;
         box.addEventListener('change', () => { void tick(row, box.checked); });
@@ -244,8 +247,16 @@ export function marketScreen(api: ApiClient, source?: WeekSource): Screen {
         return { ok };
       };
 
-      const tick = async (row: ListItem, ticked: boolean) => {
-        if (busy || run === null) { draw(); return; }
+      /** A second tick made while the first is still being kept waits its turn: it was dropped, and its box cleared. */
+      const tick = (row: ListItem, ticked: boolean): Promise<void> => {
+        wanted.set(row.key, ticked);
+        const later = ticks.then(() => keepTick(row, ticked));
+        ticks = later.catch(() => undefined);
+        return later;
+      };
+      const keepTick = async (row: ListItem, ticked: boolean) => {
+        const settled = () => { if (wanted.get(row.key) === ticked) wanted.delete(row.key); };
+        if (busy || run === null) { settled(); draw(); return; }
         busy = true;
         try {
           const r = await week.tick(run, row.key, ticked, today);
@@ -256,11 +267,12 @@ export function marketScreen(api: ApiClient, source?: WeekSource): Screen {
             rememberRun(run, who);
             status.show(ticked ? writtenLine('market.ticked_pantry', { items: row.name }) : '');
           }
-        } finally { busy = false; }
+        } finally { busy = false; settled(); }
         draw();
       };
 
       const finishRun = async () => {
+        await ticks; // the shop is done with everything ticked so far
         if (busy || run === null) return;
         busy = true;
         try {
