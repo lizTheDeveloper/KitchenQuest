@@ -4,6 +4,7 @@ import {
 import type { ApiClient } from '../api/client';
 import type { ApiResult, ProgressPostResponse } from '../api/types';
 import { content } from '../content';
+import { countEvent } from '../count/count';
 import { applyServerErasure, dropEvents, dropEventsKeepGrants, partitionKey, partitionOf, withPartition, type PlayerState, type PlayerStore } from '../state/store';
 import { catalogueOf } from './catalogue';
 import { appendEvents, historyOf, markUploaded } from './log';
@@ -310,6 +311,7 @@ export function createProgressSync(deps: ProgressSyncDeps): ProgressSync {
       // Store `result.event` (a dropped claim removed), never the event as sent. Meal logs are account-only.
       const kept = ok.filter((r) => r.event.kind !== 'meal_logged');
       appendEvents(store, key, kept.map((r) => r.event), kept.flatMap((r) => r.grants), { cat });
+      for (const { event } of kept) if (!isHealthRevealing(event, cat)) countEvent(event);
       // I2: signed in, a meal_logged waits in that account's partition (never the guest's), holding only its own
       // fields and no grant (nothing is shown from it), until the server accepts or refuses it; then it leaves.
       if (key !== null) {

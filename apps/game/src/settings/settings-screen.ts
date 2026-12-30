@@ -7,6 +7,7 @@ import { deleteDeviceData, safeLocalStorage, STORE_KEY, type PlayerSettings } fr
 import { h } from '../ui/dom';
 import { homeLink } from '../ui/home-link';
 import { content } from '../content';
+import { VISIT_COUNTS_NOTICE } from '../count/notice';
 import { accountSection } from './account-section';
 import { installSection } from './install-section';
 import { mentorSection } from './mentor-section';
@@ -109,6 +110,8 @@ export function settingsScreen(api: ApiClient): Screen {
         h('section', { class: 'panel', 'aria-labelledby': 'set-data' },
           h('h2', { id: 'set-data' }, 'Your data'),
           dataNote,
+          h('h3', null, 'Visit counts'),
+          ...VISIT_COUNTS_NOTICE.map((line) => h('p', null, line)),
           dataBox),
         account.el,
         pan.el,

@@ -195,6 +195,18 @@ Map of measures to ROADMAP ids, with their state on 2026-11-09. "Built" means in
 | Still open | **[lawyer]** items in `ROADMAP.md` (M6 section): whether the v3 notice must name stall rounds (and the re-consent cost of a v4); Protein Counter rounds as health data and their grants kept after a delete; the snapshot as a derived cache; device stall rounds without consent; the pending check-off card stored without `health_data`; the region field |
 | Residual risk | Low for the new data, **provided** counsel confirms the bases above. We never claim HIPAA compliance. **[owner sign-off]** |
 
+#### 2026-12-30: visit counts
+
+| Field | Value |
+|---|---|
+| Trigger | A new recipient of usage data (N-11): the studio's self-hosted Umami |
+| What is processed | Inventory row L-9: the visit, screens opened, and the canon dish, frame, quest or stall finished. No account or player id |
+| New risks | R-35 widens: a list of dishes cooked can hint at a diet |
+| Mitigations | An allow-list in one file (`apps/game/src/count/count.ts`): never the rules or settings screens, meal logs, notes, conversations, consents, Protein Counter rounds or `standsInFor`; constant address and title. Same-origin, no script, no cookie. Off for Global Privacy Control, Family Table mode and known children. Players are told in Settings |
+| Evidence | `apps/game/src/count/count.test.ts`, `notice.test.ts` |
+| Still open | **[lawyer]** whether a dish cooked needs `health_data` here; the wording in `terms-visit-counts.md` (C-30); Umami's retention **[verify]** |
+| Residual risk | **[owner sign-off]** |
+
 ## 7. Open questions for counsel
 
 1. Is a DPO mandatory, and is an Art. 27 representative needed at launch? **[lawyer]**
