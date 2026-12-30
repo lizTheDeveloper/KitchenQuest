@@ -24,7 +24,7 @@
   "overrides": {
     "playwright-core": "1.63.0",
     "@esbuild-kit/core-utils": {
-      "esbuild": "^0.25.12"
+      "esbuild": ">=0.25.0"
     }
   },
   "devDependencies": {
