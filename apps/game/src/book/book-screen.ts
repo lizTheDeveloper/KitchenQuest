@@ -4,6 +4,7 @@ import type { BureauForm } from '../content/types';
 import { content, graph } from '../content';
 import { getMentorServices } from '../mentor';
 import { renderConsentCard } from '../mentor/consent-card';
+import { pageMode } from '../mode';
 import { progressService } from '../progress';
 import { activeRules, localDate } from '../recipes/rules';
 import { RouteNotFound, type AppContext, type Screen } from '../shell/app';
@@ -121,8 +122,9 @@ function render(
   if (page === undefined) { el.replaceChildren(h('h1', { tabindex: -1 }, SCREEN_TITLES.book), h('p', null, NOT_IN_BOOK), back); return; }
   el.ownerDocument.title = `${page.dish} · Kitchen Quest`;
   const notesSlot = h('div', { class: 'book-notes-slot' });
-  // Family Table (fix I1): no notes panel at all (no notes, no text box, no delete). Signed out it says notes need an account.
-  const panel = !who.familyTable && unread === null;
+  // Family Table (fix I1): no notes panel at all (no notes, no text box, no delete). Signed out it says notes need an account,
+  // except in classroom mode, where there are none.
+  const panel = !who.familyTable && unread === null && pageMode() === null;
   el.replaceChildren(...dishPage(page), ...(unread ? [unread] : panel ? [notesSlot] : []), ...tail, back);
   if (panel) mountNotes(notesSlot, page, ctx, client);
 }

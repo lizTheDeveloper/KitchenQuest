@@ -2,8 +2,11 @@
  * How the service worker treats each request. Pure, so it is tested in Node; `sw.ts` imports only this.
  * `base` is the worker's scope path ('/kitchen-quest/'). `<base>api/*` and `<base>auth/*` are network-only: the
  * worker never caches player data or sign-in tokens. Anything outside `base` (another game on the shared host) is
- * passed through untouched.
+ * passed through untouched. A classroom link (deploy/nginx.conf) is network-only too: offline it fails to open, rather than
+ * opening the normal game from the cache.
  */
+const CLASSROOM_LINK = /[?&](mode=(kids|classroom)|(kids|classroom)=(true|1))/i;
+
 export type SwRoute = 'precache' | 'shell' | 'network-only' | 'passthrough';
 
 export function routeFor(req: { url: string; method: string; mode: string }, origin: string, base: string): SwRoute {
@@ -13,7 +16,7 @@ export function routeFor(req: { url: string; method: string; mode: string }, ori
   if (!url.pathname.startsWith(base)) return 'passthrough';
   const neverCached = [`${base}api`, `${base}auth`];
   if (neverCached.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`))) return 'network-only';
-  if (req.mode === 'navigate') return 'shell';
+  if (req.mode === 'navigate') return CLASSROOM_LINK.test(url.search) ? 'network-only' : 'shell';
   return 'precache';
 }
 

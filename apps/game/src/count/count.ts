@@ -8,11 +8,12 @@
  * (`isHealthRevealing`, progress/sync.ts) and `standsInFor`, which would say that a dish is barred for this player.
  * The address and title sent are always the same two constants, never the page's own.
  *
- * Off everywhere but the play site, for Global Privacy Control, in Family Table mode, and for anyone another game on
+ * Off everywhere but the play site, in classroom mode, for Global Privacy Control, in Family Table mode, and for anyone another game on
  * this host has recorded as a child.
  */
 import type { ProgressEvent } from '@kitchenquest/core/engine';
 import { BASE } from '../base';
+import { pageMode } from '../mode';
 import { parseRoute, type Route } from '../shell/router';
 import type { PlayerStore } from '../state/store';
 
@@ -63,6 +64,7 @@ export function countEvent(e: ProgressEvent): void {
 /** Start counting, if it is allowed here: the visit, each screen once, and time with the page in view. */
 export function startCount(store: PlayerStore, win: Window): void {
   send = null;
+  if (pageMode() !== null) return;
   const nav = win.navigator as Navigator & { globalPrivacyControl?: boolean };
   if (!PLAY_HOSTS.includes(win.location.hostname) || nav.globalPrivacyControl === true) return;
   try { if (knownChild(win.localStorage, new Date())) return; } catch { return; }

@@ -3,7 +3,8 @@ import type { ApiClient } from '../api/client';
 import { type AppContext, type Screen } from '../shell/app';
 import { kqScope } from '../base';
 import { deleteOfflineCopy, skipServiceWorkerOnce } from '../pwa/register';
-import { deleteDeviceData, safeLocalStorage, STORE_KEY, type PlayerSettings } from '../state/store';
+import { pageMode } from '../mode';
+import { deleteDeviceData, playerStorage, STORE_KEY, type PlayerSettings } from '../state/store';
 import { h } from '../ui/dom';
 import { homeLink } from '../ui/home-link';
 import { content } from '../content';
@@ -26,6 +27,7 @@ export function settingsScreen(api: ApiClient): Screen {
       const set = (patch: Partial<PlayerSettings>) =>
         ctx.store.update((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
       const { settings } = ctx.store.get();
+      const classroom = pageMode() !== null;
 
       const calories = h('input', { type: 'checkbox', id: 'set-calories', checked: settings.showCalories });
       calories.checked = settings.showCalories;
@@ -42,15 +44,17 @@ export function settingsScreen(api: ApiClient): Screen {
       motion.addEventListener('change', () => set({ reducedMotion: motion.value as PlayerSettings['reducedMotion'] }));
 
       const dataBox = h('div', { id: 'data-box' });
-      const askDelete = h('button', { type: 'button', class: 'btn btn-secondary', id: 'delete-data' }, 'Delete Kitchen Quest data on this device');
+      const askDelete = h('button', { type: 'button', class: 'btn btn-secondary', id: 'delete-data' }, classroom ? 'Start fresh for the next player' : 'Delete Kitchen Quest data on this device');
       askDelete.addEventListener('click', () => {
-        const heading = h('h3', { id: 'delete-heading', tabindex: -1 }, 'Delete everything on this device?');
+        const heading = h('h3', { id: 'delete-heading', tabindex: -1 }, classroom ? 'Start fresh?' : 'Delete everything on this device?');
         const yes = h('button', { type: 'button', class: 'btn btn-primary', id: 'delete-confirm' }, 'Delete everything');
         const no = h('button', { type: 'button', class: 'btn btn-secondary', id: 'delete-cancel' }, 'Keep my data');
         const signedIn = ctx.store.get().account !== null || ctx.store.get().signOutPending;
         const box = h('div', { class: 'confirm-box', role: 'group', 'aria-labelledby': 'delete-heading' },
           heading,
-          h('p', null, "This removes your rules, progress and settings from this device, including any recovery copies, and the game's offline copy. It can't be undone."),
+          h('p', null, classroom
+            ? "This removes the rules, progress and settings kept in this tab. It can't be undone."
+            : "This removes your rules, progress and settings from this device, including any recovery copies, and the game's offline copy. It can't be undone."),
           signedIn ? h('p', null, "It also signs this device out. Your account and the rules kept with it aren't deleted.") : null,
           h('div', { class: 'button-row' }, yes, no));
         no.addEventListener('click', () => { box.remove(); askDelete.hidden = false; askDelete.focus(); });
@@ -66,8 +70,9 @@ export function settingsScreen(api: ApiClient): Screen {
             const loggedOut = !nowSignedIn || (await within(api.logout(), DELETE_STEP_MS))?.ok === true;
             // The offline copy first (Kitchen Quest's kq-* caches and its own service worker, never another game's), each bounded by its own
             // timeout: removing the data makes other tabs reload, and they must not find the worker still there.
-            await deleteOfflineCopy(navigator, 'caches' in window ? window.caches : undefined, kqScope(location.origin), DELETE_STEP_MS);
-            const storage = safeLocalStorage();
+            // Classroom mode made no offline copy: one that is here belongs to the normal game.
+            if (!classroom) await deleteOfflineCopy(navigator, 'caches' in window ? window.caches : undefined, kqScope(location.origin), DELETE_STEP_MS);
+            const storage = playerStorage();
             if (storage) {
               try {
                 deleteDeviceData(storage);
@@ -93,7 +98,9 @@ export function settingsScreen(api: ApiClient): Screen {
       const pan = mentorSection(ctx.store, api, content.bureau.forms);
       const dataNote = h('p', null);
       const showDataNote = () => {
-        dataNote.textContent = ctx.store.get().account
+        dataNote.textContent = classroom
+          ? 'This is classroom mode. Your rules, progress and settings stay in this tab and are gone when it closes. Nothing you do here is sent, and nobody signs in.'
+          : ctx.store.get().account
           ? "Your progress and settings stay on this device. Your rules are kept with your account, with a copy on this device so dishes can be checked offline. Signing out removes that copy."
           : 'Everything Kitchen Quest saves stays on this device.';
       };
@@ -110,12 +117,10 @@ export function settingsScreen(api: ApiClient): Screen {
         h('section', { class: 'panel', 'aria-labelledby': 'set-data' },
           h('h2', { id: 'set-data' }, 'Your data'),
           dataNote,
-          h('h3', null, 'Visit counts'),
-          ...VISIT_COUNTS_NOTICE.map((line) => h('p', null, line)),
+          ...(classroom ? [] : [h('h3', null, 'Visit counts'), ...VISIT_COUNTS_NOTICE.map((line) => h('p', null, line))]),
           dataBox),
-        account.el,
-        pan.el,
-        install.el,
+        // No accounts, no AI and nothing to install in classroom mode.
+        ...(classroom ? [] : [account.el, pan.el, install.el]),
         h('p', null, homeLink()),
       );
     },

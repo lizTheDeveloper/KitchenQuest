@@ -7,6 +7,7 @@ import { renderConsentCard } from '../mentor/consent-card';
 import { progressService } from '../progress';
 import { activeRules } from '../recipes/rules';
 import type { BureauForm } from '../content/types';
+import { pageMode } from '../mode';
 import type { AppContext } from '../shell/app';
 import { h } from '../ui/dom';
 import { afterCook, type AfterCookInput } from './after-cook';
@@ -28,11 +29,11 @@ export function cookedEvent(
 
 /**
  * Hands a finished cook to the after-cook questions (Step 11), then goes to the kitchen. Family Table goes straight to
- * the kitchen: nothing is asked and nothing is kept (C31). It lives in the cook screen's chunk, never in first paint.
+ * the kitchen: nothing is asked and nothing is kept (C31). So does classroom mode: every answer here needs an account. It lives in the cook screen's chunk, never in first paint.
  */
 export async function afterCookThenKitchen(el: HTMLElement, ctx: AppContext, input: AfterCookInput): Promise<void> {
   const store = ctx.store;
-  if (store.get().settings.familyTable) { ctx.navigate({ name: 'kitchen' }); return; }
+  if (store.get().settings.familyTable || pageMode() !== null) { ctx.navigate({ name: 'kitchen' }); return; }
   const { client, writer, dialogue } = getMentorServices();
   const signedIn = () => store.get().account !== null;
   let consent: 'granted' | 'reconsent' | 'missing' = 'missing';

@@ -1,6 +1,7 @@
 import { content } from '../content';
 import { createDialogue } from '../mentor';
 import { installOffer, iosNoteVisible, isIos, isStandalone } from '../pwa/install';
+import { pageMode } from '../mode';
 import type { PlayerStore } from '../state/store';
 import { contentText, h } from '../ui/dom';
 
@@ -16,7 +17,7 @@ let iosLine: string | null = null;
  * "Got it" dismisses it for good on this device.
  */
 export function iosNote(win: Window, store: PlayerStore, headingLevel: 'h2' | 'h3', onDismiss?: () => void): HTMLElement | null {
-  if (!iosNoteVisible(store.get().settings, env(win))) return null;
+  if (pageMode() !== null || !iosNoteVisible(store.get().settings, env(win))) return null;
   iosLine ??= createDialogue(content.pan).say('intake.ios_install').text;
   const ok = h('button', { type: 'button', class: 'btn btn-primary' }, 'Got it');
   const note = h('section', { class: 'ios-note', 'aria-label': 'Add to Home Screen' },

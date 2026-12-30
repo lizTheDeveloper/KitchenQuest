@@ -62,3 +62,34 @@ describe('nginx (apps/game/deploy/nginx.conf)', () => {
     expect(read('../deploy/security-headers.conf')).toMatch(/location \^~ \/auth\/verify \{[^}]*access_log off;/);
   });
 });
+
+describe('classroom mode (nginx)', () => {
+  const headers = read('../deploy/mode-headers.conf');
+  const csp = /Content-Security-Policy "([^"]*)"/.exec(headers)![1];
+  const modeOf = (() => {
+    const rules = [.../map \$args \$kq_mode \{([\s\S]*?)\n\}/.exec(nginx)![1].matchAll(/^\s+"~\*(.+)"\s+([a-z-]+);$/gm)];
+    return (args: string) => rules.find((r) => new RegExp(r[1], 'i').test(args))?.[2] ?? '';
+  })();
+
+  test.each([
+    ['mode=classroom', 'classroom'], ['MODE=Classroom', 'classroom'], ['classroom=1', 'classroom'], ['a=b&classroom=true', 'classroom'],
+    ['mode=kids', 'kids'], ['kids=TRUE', 'kids'], ['mode=kids-ai', 'kids-ai'], ['mode=classroom-ai', 'classroom-ai'],
+    ['mode=classroom&kids=1', 'kids'], ['mode=classroom-ai&mode=kids-ai', 'kids-ai'],
+    ['', ''], ['mode=party', ''], ['mode=classroomx', ''], ['classroom=0', ''], ['token=mode=kids', ''],
+  ])('?%s is "%s"', (args, want) => { expect(modeOf(args)).toBe(want); });
+
+  test('loads nothing but the built game: no other host, not the visit counter (/a/), not the API', () => {
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("form-action 'none'");
+    expect(csp).not.toContain("'self';");
+    for (const src of csp.match(/\S*\/\S*/g)!) expect(src).toMatch(/^\$http_host\/kitchen-quest\/(assets|icons)\/;?$/);
+    expect(headers).toContain('Referrer-Policy "no-referrer"');
+    expect(headers).toContain('Cache-Control "no-store"');
+  });
+
+  test('the page it edits still holds what it looks for', () => {
+    const page = read('../index.html');
+    for (const [, find] of nginx.matchAll(/sub_filter '([^']+)'/g)) expect(page).toContain(find);
+    expect(read('../deploy/not-in-list.html')).toContain('<html lang="en">');
+  });
+});

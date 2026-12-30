@@ -2,6 +2,7 @@ import {
   EMPTY_TOOLKIT, isValidDate, MEAL_SLOTS, type IntakeStep, type MarketRunView, type MealSlot, type PantryItem, type Plan, type ProgressEvent,
   type ProgressSnapshot, type ProgressView, type RewardGrant, type Rule, type Tier, type ToolkitState,
 } from '@kitchenquest/core/engine';
+import { pageMode } from '../mode';
 import { sha256Hex } from './sha256';
 
 /** How long a plan (and its run) stays on the device after its week ends: the server's retention (H-11, Ruling 18). */
@@ -702,6 +703,15 @@ export function createStore(
 
 export function safeLocalStorage(): Storage | null {
   try { return window.localStorage; } catch { return null; }
+}
+
+/**
+ * Where this page keeps the player: the device, or in classroom mode this tab alone. On a shared computer the next pupil
+ * never sees the last one's rules or progress, and a player's own save is neither read nor changed.
+ */
+export function playerStorage(): Storage | null {
+  if (pageMode() === null) return safeLocalStorage();
+  try { return window.sessionStorage; } catch { return null; }
 }
 
 /** Remove everything Kitchen Quest keeps on this device, rescue copies included. Returns the keys removed. */

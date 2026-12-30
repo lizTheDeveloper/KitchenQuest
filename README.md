@@ -115,6 +115,15 @@ Kitchen Quest is served at `https://play.multiversegames.ai/kitchen-quest/`, a h
 
 A path is not a security boundary: any page on the origin can still read Kitchen Quest's storage or call its API with the player's cookie. The namespace keeps the games from colliding, not from each other.
 
+## Classroom mode
+
+For teachers: `https://play.multiversegames.ai/kitchen-quest/?mode=classroom` (`?classroom=true` and `?mode=classroom-ai` give the same page). `?mode=kids` and `?mode=kids-ai` give a short "this game isn't in this list" page. Without one of these the game is unchanged.
+
+- **nginx decides, from the query** (`apps/game/deploy/nginx.conf`), marks the page (`<html data-folkfork-mode>`) and sends the headers in `mode-headers.conf`: the browser may load only `/kitchen-quest/assets/` and `/icons/`, so the API and the visit counter on the same host are refused. The page is not written to this server's access log; its asset files are, like anyone's.
+- **The app reads that mark in one place** (`src/mode.ts`). The API client answers every call as offline, so there is no sign-in, account, server save or AI; nothing is counted; the player is kept in `sessionStorage`, gone when the tab closes; no service worker is registered; and the Pan has lines and buttons but no text box and no allergy interview.
+- Dietary rules can still be set on `#/rules`, because the game is about them. They stay in the tab. Settings has "Start fresh for the next player".
+- The Vite dev and preview servers don't serve this mode: check it on the built image.
+
 ## Deploying
 
 `docker-compose.prod.yml` runs three containers on the games server: `kitchen-quest` (nginx with the built game, `apps/game/Dockerfile`, `apps/game/deploy/nginx.conf`), `kitchen-quest-api` (the API; migrates and syncs recipes at boot) and `kitchen-quest-db` (Postgres 16). Only the web container is on Traefik's `coolify` network: `PathPrefix(/kitchen-quest)` with a stripprefix, priority 200. Fill `deploy/.env` from `deploy/.env.example`, then:

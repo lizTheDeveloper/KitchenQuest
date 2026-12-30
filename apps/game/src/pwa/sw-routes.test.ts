@@ -10,6 +10,10 @@ test.each([
   ['GET', 'https://kq.test/kitchen-quest/auth/verify?token=abc', 'navigate', 'network-only'],
   ['GET', 'https://kq.test/kitchen-quest/auth/verify/', 'navigate', 'network-only'],
   ['GET', 'https://kq.test/kitchen-quest/', 'navigate', 'shell'],
+  // A classroom link never falls back to the cached normal page.
+  ['GET', 'https://kq.test/kitchen-quest/?mode=classroom', 'navigate', 'network-only'],
+  ['GET', 'https://kq.test/kitchen-quest/?x=1&KIDS=true', 'navigate', 'network-only'],
+  ['GET', 'https://kq.test/kitchen-quest/?utm_source=mode', 'navigate', 'shell'],
   ['GET', 'https://kq.test/kitchen-quest/assets/index-abc.js', 'cors', 'precache'],
   // Not in the brief's table: the bare prefixes are never cached either.
   ['GET', 'https://kq.test/kitchen-quest/api', 'cors', 'network-only'],

@@ -1,5 +1,6 @@
 import { MENTOR_CLIENT_TIMEOUT_MS, type MarginNote, type Plan, type ProgressEvent, type Rule, type Severity, type SharedEntry, type SharedTally } from '@kitchenquest/core/engine';
 import { API_BASE } from '../base';
+import { pageMode } from '../mode';
 import type {
   ApiErrorBody, ApiResult, ConfirmRequest, ConfirmResponse, ConsentPurpose, Consents, ConsentRecord, CurrentPlanResponse, MarketRunResponse, MealEntry, Me,
   NoteSaveResponse, NotesResponse, PantryItem, PlanSaveResponse, Profile, ProgressPostResponse, ProgressResponse, RecipeDetail, RecipeSummary, ReplyPart, StockAction, TurnRequest, TurnResponse,
@@ -117,6 +118,8 @@ export function createApiClient(opts: { baseUrl?: string; fetch?: typeof fetch; 
   async function call<T>(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, timeout?: number, headers: Record<string, string> = {},
   ): Promise<ApiResult<T>> {
+    // Classroom mode never calls the API: every call reads as offline, so the game stays signed out and on the device.
+    if (pageMode() !== null) return { ok: false, status: 0, error: { code: 'network', message: 'The API is not used in classroom mode' } };
     const init: RequestInit = { method, credentials: 'same-origin' };
     // A timed call that runs out (headers or body) reads as unreachable: status 0, never a pending promise.
     if (timeout !== undefined) init.signal = AbortSignal.timeout(timeout);

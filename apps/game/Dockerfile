@@ -14,7 +14,10 @@ RUN npm run build -w @kitchenquest/game
 
 FROM nginx:1.27-alpine
 COPY apps/game/deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY apps/game/deploy/security-headers.conf apps/game/deploy/common-headers.conf apps/game/deploy/app-headers.conf /etc/nginx/kq/
+COPY apps/game/deploy/security-headers.conf apps/game/deploy/common-headers.conf apps/game/deploy/app-headers.conf apps/game/deploy/mode-headers.conf /etc/nginx/kq/
+COPY apps/game/deploy/not-in-list.html /usr/share/nginx/kq-mode/
 COPY --from=build /repo/apps/game/dist /usr/share/nginx/html
+# Classroom mode edits these two strings in the page as it is served (nginx.conf): a build that no longer has them must not ship.
+RUN grep -qF '<html lang="en">' /usr/share/nginx/html/index.html && grep -qF 'rel="manifest"' /usr/share/nginx/html/index.html
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO /dev/null http://127.0.0.1/kitchen-quest/ || exit 1
