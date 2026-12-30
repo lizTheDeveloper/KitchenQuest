@@ -1,0 +1,25 @@
+name: shots
+on:
+  push:
+    branches: [claude/kq-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx vitest run -c vitest.e2e.config.ts e2e/shots.e2e.test.ts
+        working-directory: apps/game
+        env: { SHARD: "${{ matrix.shard }}", SHARDS: "4", SHOTS_OUT: /tmp/shots }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.shard }}", path: /tmp/shots, retention-days: 3 }
