@@ -1,0 +1,2 @@
+d FOCUS button.btn.btn-secondary.timer-start"Start 20:00 timer"
+m FOCUS button.btn.btn-secondary.timer-start"Start 20:00 timer"
