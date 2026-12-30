@@ -17,10 +17,26 @@ function round(n: number): number {
   return r === 0 && n > 0 ? Number(n.toPrecision(2)) : r;
 }
 
+const FRACTIONS: readonly [number, string][] = [[1 / 8, '⅛'], [1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4, '¾']];
+
+/**
+ * A quantity as a cook reads it off a measuring spoon: "¼", "1½", in spoons, cups and counts. Metric and imperial
+ * weights and anything that isn't a common kitchen fraction stay decimal ("1.5 kg", "0.4").
+ */
+export function kitchenQuantity(quantity: number, unit: string | null): string {
+  const family = unit === null ? 'count' : unitOf(unit)?.family;
+  if (family === 'count' || family === 'tsp' || family === 'cup') {
+    const whole = Math.floor(quantity);
+    const hit = FRACTIONS.find(([v]) => Math.abs(quantity - whole - v) < 0.006);
+    if (hit !== undefined) return `${whole === 0 ? '' : String(whole)}${hit[1]}`;
+  }
+  return String(round(quantity));
+}
+
 const textOf = (quantity: number, unit: string | null): string => {
-  const q = String(round(quantity));
+  const q = kitchenQuantity(quantity, unit);
   if (unit === null) return q;
-  return unit === 'cup' && round(quantity) !== 1 ? `${q} cups` : `${q} ${unit}`;
+  return unit === 'cup' && round(quantity) > 1 ? `${q} cups` : `${q} ${unit}`;
 };
 
 type Group =
@@ -90,7 +106,7 @@ export function listAmounts(lines: readonly Line[]): Amount[] {
   const out: Amount[] = [];
   for (const g of groups.values()) {
     const quantity = g.kind === 'family' ? g.total / g.size : g.total;
-    const text = g.kind === 'plain' && g.unit === null && named && g.name !== '' ? `${String(round(quantity))} ${g.name}` : textOf(quantity, g.unit);
+    const text = g.kind === 'plain' && g.unit === null && named && g.name !== '' ? `${kitchenQuantity(quantity, null)} ${g.name}` : textOf(quantity, g.unit);
     out.push({ quantity: round(quantity), unit: g.unit, text });
   }
   for (const text of fuzzy.values()) out.push({ quantity: null, unit: text, text });

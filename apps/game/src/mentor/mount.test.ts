@@ -19,6 +19,11 @@ test('Family Table turned on or off (here or from another tab) remounts the pane
   expect(document.querySelectorAll('#pan-panel')).toHaveLength(1);
   expect(document.querySelector('#pan-text')).toBeNull();
   expect(pan.isOpen()).toBe(true);
+  // No text box and no interview there, so the panel opens on a greeting, never on an empty box, and says it once.
+  expect(document.querySelectorAll('.bubbles li')).toHaveLength(1);
+  pan.close();
+  pan.open();
+  expect(document.querySelectorAll('.bubbles li')).toHaveLength(1);
   store.update((s) => ({ ...s, settings: { ...s.settings, familyTable: false } }));
   expect(pan.mode).toBe('standard');
   expect(document.querySelector('#pan-text')).not.toBeNull();

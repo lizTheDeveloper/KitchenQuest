@@ -1,4 +1,4 @@
-import { timerSeconds, type ParsedRecipe, type RecipeIngredient, type StepItem } from '@kitchenquest/core/engine';
+import { kitchenQuantity, timerSeconds, type ParsedRecipe, type RecipeIngredient, type StepItem } from '@kitchenquest/core/engine';
 import { content } from '../content';
 import { getMentor } from '../mentor';
 import type { AppContext } from '../shell/app';
@@ -44,7 +44,7 @@ export interface CookModeSource {
 
 function amount(i: RecipeIngredient): string {
   if (i.quantity === null) return '';
-  const q = String(Math.round(i.quantity * 100) / 100);
+  const q = kitchenQuantity(i.quantity, i.unit);
   return i.unit ? `${q} ${i.unit}` : q;
 }
 

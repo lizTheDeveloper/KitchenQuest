@@ -61,6 +61,13 @@ export function panLine(trigger: string, key: string, ctx: MarketCtx | null): st
   return pickLine(ok, key);
 }
 
+const ASKS = /^(how|what|when|where|which|why|who|can|do|does|is|are|should)\b/;
+/** A FAQ's first phrase is written the way someone types it ("can i refreeze meat"); on a button it reads as a question. */
+export function faqLabel(q: string): string {
+  const said = q.replace(/\bi\b/g, 'I').replace(/^./, (c) => c.toUpperCase());
+  return ASKS.test(q) && !said.endsWith('?') ? `${said}?` : said;
+}
+
 /** An item sprite for an ingredient id (`art/items/<name>.png` → `item.<name>`), when the manifest has one. */
 export function itemArt(id: string, manifest: Readonly<Record<string, string>> = assets): string | null {
   const key = `item.${id.toLowerCase().replace(/[_ ]/g, '-')}`;
@@ -308,7 +315,7 @@ export function stallScreen(deps: StallScreenDeps): Screen {
           if (faq.length > 0) {
             const answer = h('div', { class: 'stall-faq-answer', 'aria-live': 'polite' });
             const chips = faq.map((f) => {
-              const b = h('button', { type: 'button', class: 'btn btn-secondary stall-faq-chip' }, contentText('span', f.q));
+              const b = h('button', { type: 'button', class: 'btn btn-secondary stall-faq-chip' }, contentText('span', faqLabel(f.q)));
               b.addEventListener('click', () => {
                 answer.replaceChildren(h('p', null, h('span', { class: 'stall-speaker' }, `${name}: `), contentText('span', f.a)));
               });

@@ -5,6 +5,7 @@ import type { PlayerState, PlayerStore } from '../state/store';
 import type { LineBank } from '../content/types';
 import { reducedMotion } from '../shell/motion';
 import { parseRoute } from '../shell/router';
+import { greetingTrigger } from '../world/greeting';
 import { createScriptedBackend, type MentorBackend } from './backend';
 import { createChildFlag } from './child-flag';
 import { lazyBackend } from './lazy-backend';
@@ -218,6 +219,10 @@ export function mountMentor(
         });
       });
     }
+    // Family Table has no text box and no interview, so away from the kitchen the panel would open on nothing at all.
+    else panel.onOpen(() => {
+      if (root.querySelector('.bubbles li') === null) panel.say(greetingTrigger(now(), store.get().firstOpenedAt, null));
+    });
     // Preload the week's code when the panel opens, and read the signed-in week once (M3), so a plan turn rarely waits.
     panel.onOpen(() => { void week().then((w) => w.prefetch()).catch((err: unknown) => { console.error(err); }); });
     services = { client, dialogue, engine, writer, intake: null };

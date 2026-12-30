@@ -10,7 +10,7 @@ import type { AppContext } from '../shell/app';
 import type { Route } from '../shell/router';
 import { createStore, type PlayerState, type PlayerStore } from '../state/store';
 import { loadMarket } from './content';
-import { panLine, safeText, stallPlan, stallScreen } from './stall-screen';
+import { faqLabel, panLine, safeText, stallPlan, stallScreen } from './stall-screen';
 import { stallsScreen } from './stalls-screen';
 
 const NOW = new Date(2026, 10, 12, 10, 0); // Thursday 12 November 2026, local
@@ -509,4 +509,13 @@ describe('the hub, fix round 1', () => {
     expect(games('okafor-sato')).not.toMatch(/tofu/i);
     screen.unmount?.();
   });
+});
+
+test.each([
+  ['can i refreeze meat', 'Can I refreeze meat?'],
+  ["what's ethylene", "What's ethylene?"],
+  ['vegan b12', 'Vegan b12'],
+  ['spice blend allergens', 'Spice blend allergens'],
+])('a FAQ button reads as a question, not as a search: %s', (q, want) => {
+  expect(faqLabel(q)).toBe(want);
 });

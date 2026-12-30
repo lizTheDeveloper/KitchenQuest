@@ -9,6 +9,7 @@ import type { Screen } from '../shell/app';
 import { routeHref } from '../shell/router';
 import { SCREEN_TITLES } from '../shell/titles';
 import { contentText, h } from '../ui/dom';
+import { homeLink } from '../ui/home-link';
 import type { MarketContent } from '../content/types';
 import { loadMarket } from '../market/content';
 import { marketCtxFor, profileFor, seasonFor, type MarketProfile } from '../market/stall-context';
@@ -71,7 +72,7 @@ export function planScreen(api: ApiClient, source?: WeekSource): Screen {
         h('h1', { tabindex: -1 }, SCREEN_TITLES.plan),
         h('p', { class: 'bureau-number' }, `PANTRY BUREAU · FORM ${form.number}`),
         status.el, body,
-        h('p', null, h('a', { href: routeHref({ name: 'market' }) }, 'The market list')),
+        h('p', null, h('a', { href: routeHref({ name: 'market' }) }, 'The market list'), ' · ', homeLink()),
         ...(form.footnotes ?? []).map(footnote));
 
       const got = await week.current(today);

@@ -1,6 +1,7 @@
 import { classifyTurn, stripPageEvents, type CardAction, type ProposalCard, type Severity, type TrailEntry } from '@kitchenquest/core/engine';
 import type { WeekTurn } from './week-turn';
 import type { ApiClient } from '../api/client';
+import assets from 'virtual:kq-assets';
 import type { BureauForm } from '../content/types';
 import { routeHref } from '../shell/router';
 import type { PlayerStore } from '../state/store';
@@ -102,7 +103,7 @@ export function mountMentorPanel(root: HTMLElement, opts: {
   const closeBtn = h('button', { type: 'button', class: 'btn btn-secondary pan-close' }, 'Close');
   const panel = h('aside', { id: 'pan-panel', class: 'pan-panel', role: 'dialog', 'aria-labelledby': 'pan-title', hidden: true },
     h('div', { class: 'pan-head' },
-      h('span', { class: 'pan-portrait', 'aria-hidden': 'true' }, '🍳'),
+      h('img', { class: 'pan-portrait', src: assets['char.pan'], alt: '' }),
       h('h2', { id: 'pan-title' }, 'The Pan'),
       closeBtn),
     bubbles,
@@ -116,7 +117,6 @@ export function mountMentorPanel(root: HTMLElement, opts: {
   const cardDone = (view: CardView, result: 'confirmed' | 'rejected') => { for (const fn of [...doneListeners]) fn(view, result); };
   let intercept: ((text: string, ctx: TurnContext) => Promise<PanReply> | null) | null = null;
 
-  let talkBtn: HTMLButtonElement | null = null;
   let textBox: HTMLTextAreaElement | null = null;
   let open = false;
   let turn = 0;
@@ -136,6 +136,13 @@ export function mountMentorPanel(root: HTMLElement, opts: {
   const trail: Trail[] = [];
 
   const scrollDown = () => { bubbles.scrollTop = bubbles.scrollHeight; };
+  /**
+   * New words and cards stay in view as they grow (a line types out, a card is drawn into its place after it was
+   * added), unless the player has scrolled up to read something older.
+   */
+  let following = true;
+  bubbles.addEventListener('scroll', () => { following = bubbles.scrollHeight - bubbles.scrollTop - bubbles.clientHeight < 24; });
+  const follow = () => { if (following) scrollDown(); };
   /** Removes the oldest items past MAX_BUBBLES; a card or trail entry that goes with them is no longer open. */
   const trim = () => {
     // The pinned C-16 disclosure (fix round 1, M5) is not one of the bubbles: it stays until "Got it".
@@ -151,9 +158,14 @@ export function mountMentorPanel(root: HTMLElement, opts: {
     const li = h('li', { class: cls }, ...children);
     bubbles.append(li);
     trim();
+    following = true;
     scrollDown();
+    grown?.observe(li);
     return li;
   };
+
+  // Every item that changes size after it was added (typed lines, drawn cards, trail entries) keeps the end in view.
+  const grown = win !== null && 'ResizeObserver' in win ? new win.ResizeObserver(follow) : null;
 
   const typers = new WeakMap<Element, { finish(): void }>();
   const addBubble = (who: 'pan' | 'you', text: string): void => {
@@ -275,7 +287,8 @@ export function mountMentorPanel(root: HTMLElement, opts: {
       c.el.classList.add('is-stamping');
       await new Promise((r) => setTimeout(r, STAMP_MS));
     }
-    const hadFocus = c.li.contains(doc.activeElement);
+    // The pressed button was disabled while the write ran, which drops focus on the page body: that counts as here too.
+    const hadFocus = c.li.contains(doc.activeElement) || (open && doc.activeElement === doc.body);
     addTrail(entry, c.view.card, c.li);
     // The pressed button is gone: focus stays in the same place in the panel, on the entry text that replaced it.
     if (hadFocus) (c.li.querySelector<HTMLElement>('.trail-text') ?? textBox ?? closeBtn).focus();
@@ -687,35 +700,8 @@ export function mountMentorPanel(root: HTMLElement, opts: {
       if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); form.requestSubmit(); }
     });
 
-    talkBtn = h('button', { id: 'pan-talk', type: 'button', class: 'btn btn-secondary', 'aria-pressed': 'false' }, 'Hold to talk');
-    const talk = talkBtn;
-    const press = () => {
-      if (talk.getAttribute('aria-pressed') === 'true') return;
-      talk.setAttribute('aria-pressed', 'true');
-      talk.textContent = 'Listening…';
-    };
-    const release = () => {
-      if (talk.getAttribute('aria-pressed') !== 'true') return;
-      talk.setAttribute('aria-pressed', 'false');
-      talk.textContent = 'Hold to talk';
-      // M7 Step 6: the talk control sends nothing until Step 9 wires the voice controller (no voice.not_yet any more).
-    };
-    talk.addEventListener('pointerdown', press);
-    talk.addEventListener('pointerup', release);
-    talk.addEventListener('pointerleave', release);
-    talk.addEventListener('pointercancel', release);
-    talk.addEventListener('blur', release);
-    talk.addEventListener('keydown', (ev) => {
-      if (ev.key !== ' ' && ev.key !== 'Enter') return;
-      ev.preventDefault();
-      if (!ev.repeat) press();
-    });
-    talk.addEventListener('keyup', (ev) => {
-      if (ev.key !== ' ' && ev.key !== 'Enter') return;
-      ev.preventDefault();
-      release();
-    });
-    panel.append(form, h('div', { class: 'pan-talk-row' }, talkBtn));
+    // No talk button until voice is wired (M7 Step 9): one that says "Listening…" and hears nothing is a broken promise.
+    panel.append(form);
   }
 
   const onDocKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') api.close(); };
@@ -763,6 +749,7 @@ export function mountMentorPanel(root: HTMLElement, opts: {
       destroyed = true;
       doc.removeEventListener('keydown', onDocKey);
       opener?.removeEventListener('click', onOpener);
+      grown?.disconnect();
       stopLate?.();
       openListeners.clear();
       doneListeners.clear();

@@ -60,7 +60,7 @@ export function showBureauForm(
           contentText('dt', f.label),
           h('dd', null,
             h('span', { class: 'bureau-value' }, opts.values[f.key] ?? '—'),
-            f.hint ? contentText('span', f.hint, { class: 'bureau-hint' }) : null)),
+            f.hint && f.hint !== opts.values[f.key] ? contentText('span', f.hint, { class: 'bureau-hint' }) : null)),
       );
     }
 

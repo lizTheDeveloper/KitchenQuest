@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { clampToBounds } from '../util/movement';
 import { emitAction } from './bridge';
 
+/** Top left of the 64×64 Pan sprite on the 320×153 backdrop, whose stove top is at x 250–310, y 95. */
+const PAN_ON_STOVE = { x: 248, y: 41 };
 const SPEED = 90; // world pixels per second
 type Dir = 'up' | 'down' | 'left' | 'right';
 
@@ -41,10 +43,11 @@ export class KitchenScene extends Phaser.Scene {
     hotspot(0, 60, 45, 40, 'toolkit'); // the utensil corner, where the knife roll hangs
     hotspot(width - 20, 0, 20, height, 'map'); // the way out
 
-    const pan = this.add.image(Math.round(width * 0.42), height - 40, 'char.pan').setOrigin(0.5, 1);
+    // The Pan sits on the stove, the one place in this kitchen a pan its size belongs: its base on the hob.
+    const pan = this.add.image(PAN_ON_STOVE.x, PAN_ON_STOVE.y, 'char.pan').setOrigin(0, 0);
     pan.setInteractive({ useHandCursor: true }).on('pointerdown', () => emitAction('talk'));
     if (!data.reducedMotion) {
-      this.tweens.add({ targets: pan, y: pan.y - 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: pan, y: pan.y - 1, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     this.player = this.add.image(Math.round(width * 0.62), height - 32, 'char.player');
 

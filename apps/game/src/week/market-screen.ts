@@ -16,6 +16,7 @@ import { routeHref } from '../shell/router';
 import { SCREEN_TITLES } from '../shell/titles';
 import { statusChip } from '../ui/chips';
 import { contentText, h } from '../ui/dom';
+import { homeLink } from '../ui/home-link';
 import { canonRecipes, planContextFor, rulesOf } from './context';
 import { rememberWeek } from './memory';
 import { rememberRun } from './run-memory';
@@ -101,9 +102,10 @@ export function marketScreen(api: ApiClient, source?: WeekSource): Screen {
         status.el, body,
         h('p', null, h('a', { href: routeHref({ name: 'plan' }) }, "This week's plan"), ' · ',
           // M6 Step 9: the stalls' practice rounds, any day. A plain link: the list never waits on them.
-          h('a', { href: routeHref({ name: 'stalls' }) }, 'Visit the stalls')),
-        // The list shows amounts but no prices (Ruling 5), so a footnote about prices is never shown.
-        ...(form.footnotes ?? []).filter((f) => !/price/i.test(f)).map(footnote));
+          h('a', { href: routeHref({ name: 'stalls' }) }, 'Visit the stalls'), ' · ', homeLink()),
+        // The list shows amounts but no prices (Ruling 5), so a footnote about prices is never shown; the one about meat
+        // waits for a list with something from the butcher on it (draw).
+        ...(form.footnotes ?? []).filter((f) => !/price|meat/i.test(f)).map(footnote));
 
       const got = await week.current(today);
       if (!alive) return;
@@ -160,6 +162,7 @@ export function marketScreen(api: ApiClient, source?: WeekSource): Screen {
             h('ul', { class: 'market-rows' }, ...rows.map((row) => rowEl(row, done))));
         });
         const children: HTMLElement[] = sections.length > 0 ? sections : [h('p', null, 'Everything on the plan is already in your pantry.')];
+        if (items.some((i) => i.stall === 'bram')) children.push(...(form.footnotes ?? []).filter((f) => /meat/i.test(f)).map(footnote));
         if (run !== null && !done) {
           const finish = h('button', { type: 'button', class: 'btn btn-primary market-done' }, DONE_LABEL);
           finish.addEventListener('click', () => { void finishRun(); });

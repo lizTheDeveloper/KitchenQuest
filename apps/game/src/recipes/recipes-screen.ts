@@ -4,6 +4,7 @@ import { type AppContext, type Screen } from '../shell/app';
 import { routeHref } from '../shell/router';
 import { statusChip } from '../ui/chips';
 import { contentText, h } from '../ui/dom';
+import { homeLink } from '../ui/home-link';
 import { buildRecipeCard } from './card-model';
 import { NO_RULES_TEXT } from './card-view';
 import { activeRules, cardInputsKey, localDate, watchLocalDate } from './rules';
@@ -33,7 +34,7 @@ function draw(el: HTMLElement, ctx: AppContext): void {
   const note = rules.status === 'error'
     ? h('p', { class: 'rules-error', role: 'note' }, h('strong', null, SHELF_ERROR_TEXT))
     : rules.rules.length === 0 ? h('p', { class: 'rules-checked' }, NO_RULES_TEXT) : null;
-  el.replaceChildren(h('h1', null, 'Recipe shelf'), ...(note ? [note] : []), h('ul', { class: 'shelf' }, ...items));
+  el.replaceChildren(h('h1', null, 'Recipe shelf'), ...(note ? [note] : []), h('ul', { class: 'shelf' }, ...items), h('p', null, homeLink()));
 }
 
 export function recipesScreen(): Screen {

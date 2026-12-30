@@ -5,6 +5,16 @@ import { showBureauForm } from './bureau-form';
 
 const form = { number: '1', title: 'Certificate', fields: [{ key: 'dish', label: 'Dish' }], buttons: { confirm: 'Continue' }, stamp: 'cooked' };
 
+test('a hint that only repeats the value is not printed twice', () => {
+  const main = h('main', null), root = h('div', { id: 'overlay-root' });
+  document.body.replaceChildren(main, root);
+  const ac = new AbortController();
+  const hinted = { ...form, fields: [{ key: 'effect', label: 'What changes', hint: 'No longer checked.' }, { key: 'dish', label: 'Dish', hint: 'As the cook names it.' }] };
+  void showBureauForm(root, { form: hinted, values: { effect: 'No longer checked.', dish: 'Dal' }, reducedMotion: true, signal: ac.signal });
+  expect([...root.querySelectorAll('.bureau-hint')].map((x) => x.textContent)).toEqual(['As the cook names it.']);
+  ac.abort();
+});
+
 describe('showBureauForm signal', () => {
   test('aborting declines it, removes it and un-inerts the page', async () => {
     const main = h('main', null), root = h('div', { id: 'overlay-root' });

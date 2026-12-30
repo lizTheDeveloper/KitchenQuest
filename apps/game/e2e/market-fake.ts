@@ -34,9 +34,9 @@ const json = (status: number, body: unknown) => ({ status, contentType: 'applica
 export const RUN_ROWS = (): ListItem[] => [
   ['curry_leaf_sprig', 'curry leaf sprig', 'wen', '1'], ['garlic', 'garlic clove', 'wen', '1'], ['grated_coconut', 'grated coconut', 'wen', '60 g'],
   ['green_chili', 'green chillies', 'wen', '2'], ['shallot', 'shallots', 'wen', '3'], ['moong_dal', 'split moong dal', 'okafor-sato', '100 g'],
-  ['cumin_seed', 'cumin seeds', 'spice', '0.5 tsp'], ['dried_red_chili', 'dried red chillies', 'spice', '2'], ['mustard_seed', 'mustard seeds', 'spice', '0.5 tsp'],
-  ['turmeric', 'turmeric', 'spice', '0.25 tsp'], ['coconut_oil', 'coconut oil', 'general', '1 tbsp'], ['ghee', 'ghee', 'general', '1 tsp'],
-  ['pappadam', 'pappadam', 'general', '3'], ['salt', 'salt', 'general', '0.75 tsp'],
+  ['cumin_seed', 'cumin seeds', 'spice', '½ tsp'], ['dried_red_chili', 'dried red chillies', 'spice', '2'], ['mustard_seed', 'mustard seeds', 'spice', '½ tsp'],
+  ['turmeric', 'turmeric', 'spice', '¼ tsp'], ['coconut_oil', 'coconut oil', 'general', '1 tbsp'], ['ghee', 'ghee', 'general', '1 tsp'],
+  ['pappadam', 'pappadam', 'general', '3'], ['salt', 'salt', 'general', '¾ tsp'],
 ].map(([key, name, stall, text]) => {
   const [q, unit] = text.split(' ');
   return { key, name, ingredientId: key, stall: stall as ListItem['stall'], forDishes: [PARIPPU], ticked: false, amounts: [{ quantity: Number(q), unit: unit ?? null, text }] };
