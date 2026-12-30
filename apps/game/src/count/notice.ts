@@ -1,6 +1,6 @@
 /**
  * What players are told about visit counts, shown in Settings, "Your data". The same words are the draft for the terms
- * (docs/compliance/terms-visit-counts.md), and notice.test.ts keeps the two alike. DRAFT, pending lawyer review (C-30).
+ * (docs/compliance/terms-visit-counts.md), and build/notice.test.ts keeps the two alike. DRAFT, pending lawyer review (C-30).
  */
 export const VISIT_COUNTS_NOTICE: readonly string[] = [
   'We count visits with our own analytics, to see how Kitchen Quest is played: which screens are opened, and which of our dishes, quests and market rounds are finished.',
