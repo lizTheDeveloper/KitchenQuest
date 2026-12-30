@@ -782,7 +782,8 @@ test('the panel follows a card or a line that grows after it was added, unless t
     Object.defineProperty(list, 'scrollHeight', { get: () => height });
     Object.defineProperty(list, 'clientHeight', { get: () => 200 });
     pan.say('thanks');
-    height = 900; // the card is drawn
+    height = 900; // the card is drawn, before the event for the panel's own scroll arrives
+    list.dispatchEvent(new Event('scroll'));
     seen.at(-1)!.fire();
     expect(list.scrollTop).toBe(900);
     list.scrollTop = 100; // reading something older

@@ -72,7 +72,7 @@ h1:focus { outline: none; }
 .btn-primary { background: var(--ember); color: var(--iron); }
 .btn-secondary { background: var(--iron-2); color: var(--fg); }
 .btn:disabled { opacity: .6; cursor: default; }
-a.btn { display: inline-block; } /* a long link button wraps as one box, never as two broken halves */
+a.btn, .home-link { display: inline-block; } /* a long link button wraps as one box, never as two broken halves */
 
 /* Small choices on a form: who ate, how much, what changed. The pressed one is filled and ticked, not colour alone. */
 .chip-row { display: flex; flex-wrap: wrap; gap: .6rem; margin: .75rem 3px; }

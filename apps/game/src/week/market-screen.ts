@@ -1,5 +1,5 @@
 import {
-  dishName, fillLine, formatAmounts, keeperLines, listWords, marketList, questionStatus, STALL_IDS, stockSwaps,
+  dishName, fillLine, keeperLines, listWords, marketList, questionStatus, STALL_IDS, stockSwaps,
   type ListItem, type MarketCtx, type MarketRunView, type PantryItem, type Plan, type StallId,
 } from '@kitchenquest/core/engine';
 import type { ApiClient } from '../api/client';
@@ -14,6 +14,7 @@ import { localDate } from '../recipes/rules';
 import type { Screen } from '../shell/app';
 import { routeHref } from '../shell/router';
 import { SCREEN_TITLES } from '../shell/titles';
+import { kitchenAmount } from '../ui/amounts';
 import { statusChip } from '../ui/chips';
 import { contentText, h } from '../ui/dom';
 import { homeLink } from '../ui/home-link';
@@ -36,7 +37,7 @@ import { createWeekSource, type WeekSource } from './source';
  * `market_run` (its XP and stamp come once an ISO week, Ruling 23). No timer and no count of what's left. In Family
  * Table mode the list is computed on the device and shown, and nothing is written (C31): no box, no finish.
  *
- * M6 Step 10: each row shows its amounts (core `formatAmounts`, Ruling 12: a fuzzy amount as written, none → nothing,
+ * M6 Step 10: each row shows its amounts (core's amounts in kitchen fractions, Ruling 12: a fuzzy amount as written, none → nothing,
  * never "0"), The Season's Table note once the market content resolves (core `seasonNote`, ✅ items only, never on ❓;
  * the list never waits on it), and an "Out of stock?" control (stock-view.ts) whose swaps are core `stockSwaps` only.
  * Family Table shows the amounts and the notes, and no stock control.
@@ -59,7 +60,7 @@ export function forText(row: ListItem): string {
 
 /** A row's amounts as one line ("450 g", "2 tbsp + 1 cup", "a handful"), or null when it has none (never "0"). */
 export function amountText(row: ListItem): string | null {
-  const text = formatAmounts(row.amounts ?? []);
+  const text = (row.amounts ?? []).map(kitchenAmount).join(' + ');
   return text === '' ? null : text;
 }
 

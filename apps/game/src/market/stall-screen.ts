@@ -4,7 +4,7 @@
 // read close the stall (`market.stall_wait`). A round played through, or left with an answer, records one
 // `stall_round` (never in Family Table). No timer, no score, no lives; the shopping list never waits on any of it.
 import {
-  faqFor, keeperLines, nextRound, questionStatus, questionVariant, seasonalQuestions, stallBank, stallVariant, textMentions, tipFor,
+  countryInScope, faqFor, keeperLines, nextRound, questionStatus, questionVariant, seasonalQuestions, stallBank, stallVariant, textMentions, tipFor,
   type AnsweredMap, type MarketCtx, type ProgressView, type StallFile, type StallQuestion,
 } from '@kitchenquest/core/engine';
 import assets from 'virtual:kq-assets';
@@ -99,8 +99,12 @@ export function stallPlan(
   // Wen's seasonal round only for the player's own region (core `seasonRegionFor`): no region, no round, said plainly.
   const seasonal = file.seasonal === undefined ? [] : seasonalQuestions(file, regionId, month, table);
   const bank = stallBank(file, ctx, seasonal);
+  // Core's count includes questions about another country's labels. Those are simply not this player's: only what their
+  // rules keep out makes the stall say so.
+  const own = (bank.variant === 'protein_counter' ? file.variants?.protein_counter?.questions : undefined) ?? file.questions;
+  const elsewhere = [...own, ...seasonal].filter((q) => q.countries !== undefined && !countryInScope(q.countries, ctx.country)).length;
   return {
-    variant: bank.variant, round: nextRound(bank.questions, answered), dropped: bank.dropped, bankSize: bank.questions.length,
+    variant: bank.variant, round: nextRound(bank.questions, answered), dropped: bank.dropped - elsewhere, bankSize: bank.questions.length,
     noCalendar: file.seasonal !== undefined && regionId === null,
   };
 }
