@@ -1,7 +1,7 @@
 {
   "_comment": "Processor register (C-34). Feeds the export (C-7) and the DPIA. Facts marked [verify] are unconfirmed. dpa_status: unknown | needed | signed. Not legal advice. No processor receives user data until reviewed (P-11).",
   "version": 1,
-  "updated": "2026-11-11",
+  "updated": "2026-12-30",
   "processors": [
     {
       "id": "openrouter",
@@ -90,6 +90,20 @@
       "deletion_api": "n/a",
       "status": "built (art pipeline, `art/`)",
       "notes": "Must never receive user data. A DPA is not required while that holds; keep it out of any runtime path."
+    },
+    {
+      "id": "umami",
+      "name": "Umami (self-hosted by the studio)",
+      "purpose": "Count visits, screens opened, and dishes, quests and market rounds finished",
+      "data_categories": ["usage (content ids only)", "technical (browser, device type, coarse location)", "never dietary rules, health data, meal logs, conversations or account ids"],
+      "country": "self-hosted on Hetzner (EU) [verify]",
+      "contact": "n/a (our own service)",
+      "dpa_status": "unknown",
+      "retention": "unset [verify]",
+      "training_use": "none",
+      "deletion_api": "by property and date in our own database; no player can be singled out",
+      "status": "drafted 2026-12-30; not live",
+      "notes": "Inventory row L-9. Reached same-origin through the play site's /a/ proxy. The hosting is covered by the Hetzner row."
     },
     {
       "id": "web-push",

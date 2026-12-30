@@ -50,7 +50,10 @@ describe('origin-shared state is namespaced', () => {
       ...[...text.matchAll(/(\w+_KEY)\s*=\s*(['"`])([^'"`]*)\2/g)].filter((m) => m[1] !== 'STALL_KEY').map((m) => [rel, m[3]]),
     ]);
     expect(keys.length).toBeGreaterThan(0); // STORE_KEY, its rescue copies, SKIP_SW_KEY
-    for (const [rel, k] of keys) expect(k.startsWith('kq.') || k.startsWith('${STORE_KEY}.'), `${rel}: ${k}`).toBe(true);
+    // One reader of another game's keys: visit counts stay off for anyone Precursors was told is a child.
+    const readOnly = (rel: string, k: string) => rel === 'count/count.ts' && k.startsWith('precursors.');
+    for (const [rel, k] of keys) expect(k.startsWith('kq.') || k.startsWith('${STORE_KEY}.') || readOnly(rel, k), `${rel}: ${k}`).toBe(true);
+    expect(sources.find((s) => s.rel === 'count/count.ts')!.text).not.toMatch(/(?:set|remove)Item/);
   });
 
   test('nothing clears a whole storage area, and nothing uses IndexedDB, cookies or BroadcastChannel', () => {
