@@ -3,7 +3,7 @@ on:
   push:
     branches: [claude/kq-shots]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -20,6 +20,10 @@ jobs:
       - run: npx vitest run -c vitest.e2e.config.ts e2e/shots.e2e.test.ts
         working-directory: apps/game
         env: { SHARD: "${{ matrix.shard }}", SHARDS: "4", SHOTS_OUT: /tmp/shots }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "shots-${{ matrix.shard }}", path: /tmp/shots, retention-days: 3 }
+      - if: always()
+        working-directory: /tmp/shots
+        env: { TOKEN: "${{ github.token }}", N: "${{ matrix.shard }}" }
+        run: |
+          git init -q -b out . && git add -A
+          git -c user.name=shots -c user.email=noreply@github.com commit -qm "scratch pictures"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "out:claude/kq-shots-out-$N"

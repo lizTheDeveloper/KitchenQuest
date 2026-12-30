@@ -50,8 +50,7 @@ describe('shots', () => {
         for (const [w, ht, tag] of [[1280, 800, 'd'], [390, 844, 'm']] as const) {
           await page.setViewportSize({ width: w, height: ht });
           await page.waitForTimeout(700);
-          await page.screenshot({ path: `${OUT}/${base}.${tag}.jpg`, type: 'jpeg', quality: 70, fullPage: true });
-          await page.screenshot({ path: `${OUT}/${base}.${tag}v.jpg`, type: 'jpeg', quality: 70 });
+          await page.screenshot({ path: `${OUT}/${base}.${tag}.jpg`, type: 'jpeg', quality: 45, fullPage: true });
           for (const l of await page.evaluate(probe)) log.push(`${tag} ${l}`);
         }
         log.push(...app.consoleErrors.map((c) => `ERR ${c}`));
