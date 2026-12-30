@@ -173,6 +173,25 @@ describe('market list', () => {
     el.remove();
   });
 
+  test('ticking a box keeps the keyboard on that box once the list is redrawn', async () => {
+    const s = store();
+    createWeekStore({ store: s }).savePlan(plan([dish(0, PARIPPU)]));
+    const el = document.createElement('div');
+    document.body.append(el);
+    await marketScreen(noClient).mount(el, { name: 'market' }, appCtx(s));
+    await flush();
+    const box = [...el.querySelectorAll<HTMLInputElement>('.market-tick')][1];
+    box.focus();
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    await flush();
+    const now = document.activeElement as HTMLElement;
+    expect(now).not.toBe(box);
+    expect(now.matches('.market-tick')).toBe(true);
+    expect(now.dataset.key).toBe(box.dataset.key);
+    el.remove();
+  });
+
   test('the screen: a box per row with its ❓ badge; ticking writes the pantry; the stall headings are named', async () => {
     const s = store();
     createWeekStore({ store: s }).savePlan(plan([dish(0, PARIPPU)]));
