@@ -1,0 +1,2 @@
+d FOCUS textarea.pan-text""
+m FOCUS textarea.pan-text""
