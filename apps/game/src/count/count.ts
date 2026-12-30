@@ -36,7 +36,8 @@ export function counted(e: ProgressEvent): [name: string, data?: Data] | null {
     case 'quest_done': return ['quest_completed', { quest: e.quest }];
     case 'market_run': return ['market_run_completed'];
     case 'stall_round': return ['stall_round_completed', { stall: e.stall }];
-    default: return null;
+    // Written out, so a new kind of event is a decision here and never counted by default.
+    case 'meal_logged': case 'lesson': case 'drill': case 'quest_step': case 'recognized': case 'imported': return null;
   }
 }
 
