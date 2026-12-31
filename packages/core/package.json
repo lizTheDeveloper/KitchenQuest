@@ -8,7 +8,8 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./engine": "./src/engine.ts"
+    "./engine": "./src/engine.ts",
+    "./report": "./src/report/index.ts"
   },
   "scripts": {
     "test": "NODE_OPTIONS=--no-warnings=ExperimentalWarning vitest run",

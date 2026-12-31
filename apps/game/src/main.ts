@@ -1,3 +1,4 @@
+import './report/crashes'; // first: it hears what breaks from here on
 import './styles/tokens.css';
 import './styles/components.css';
 import { watchAccount } from './api/account';
@@ -45,6 +46,8 @@ mountApp(document, { store, now: () => new Date() });
 // Nothing else calls the API on load; a sign-in token in this page's address is never read here (only /auth/verify does, on a tap).
 watchAccount(api, store, window, document);
 
+// "Report a bug" and error reports: their code loads after first paint. Without it (offline, never kept) the game goes on.
+void import('./report/report').then((m) => { m.startReport(store, window); }, () => undefined);
 captureInstallPrompt(window);
 // Right after "Delete everything" (in this tab or another) this load stays without the offline copy. A worker
 // that came back meanwhile (another tab's registration still in flight during the delete) is removed again.

@@ -47,6 +47,16 @@ h1:focus { outline: none; }
 .hud-link { font-family: var(--display); }
 #screen { max-width: 60rem; margin: 0 auto; padding: 0 0 2rem; }
 #stage:empty { display: none; }
+#foot { text-align: center; padding: 0 0 1rem; }
+.report-bug {
+  min-height: 2.75rem; padding: .25rem 1rem; border: 0; background: none; cursor: pointer;
+  color: var(--muted); font-family: var(--display); font-size: 1rem; text-decoration: underline;
+}
+.report-bug:hover { color: var(--fg); }
+.ff-bug {
+  --ff-bug-bg: var(--iron-2); --ff-bug-text: var(--fg); --ff-bug-line: #8a7b80; --ff-bug-field: var(--iron); --ff-bug-font: var(--body);
+  --ff-bug-accent: var(--ember); --ff-bug-on-accent: var(--iron); --ff-bug-error: var(--saffron);
+}
 #stage { margin: 1rem 0; }
 .notice {
   margin: 1rem auto 0; max-width: 60rem; padding: .75rem 1rem;

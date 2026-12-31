@@ -60,7 +60,7 @@ Religion: religious diet rules (halal, kosher, Jain, fasting) reveal religious b
 The full inventory is `data-inventory.md` §3; the data-flow diagram is §2 there. In summary:
 
 - **Stored in our systems (Hetzner):** email and sessions; profile; sealed health rows; consents, keys and audit; usage events; entitlements. Health columns are AES-256-GCM sealed (today one key; per-user keys, AAD binding and rotation from Step 2c).
-- **Sent to processors:** AI requests to OpenRouter and the model providers behind it; magic-link emails to the mail provider; errors to GlitchTip; push to FCM, Apple and Mozilla; billing at the Merchant of Record. Full list: `processors.json`.
+- **Sent to processors:** AI requests to OpenRouter and the model providers behind it; magic-link emails to the mail provider; the type and place of errors, never their message, to GlitchTip (inventory L-2; off until its project exists); bug reports the player writes to the studio's feedback service (L-10); push to FCM, Apple and Mozilla; billing at the Merchant of Record. Full list: `processors.json`.
 - **Not collected:** birthday, name, precise location, voiceprints, advertising identifiers, body metrics (v1), child intake or photos of children.
 - **Retention (C-6):** login tokens 24 h after expiry or use; sessions at expiry; usage events 13 months; audit events 24 months (pseudonymized on delete); conversations 30 days by default; Pantry posts after the pickup window; moderation 12 months; backups 30 days; photos until deleted. Logs and inactive accounts have **no policy yet** (risk-register N-2, N-5).
 
@@ -158,6 +158,18 @@ Map of measures to ROADMAP ids, with their state on 2026-11-09. "Built" means in
 | Supervisory authority consulted | **[lawyer: only if High residual]** |
 
 ### 6.1 Re-reviews (risk-register N-11)
+
+#### 2026-12-31: bug reports and error reports
+
+| Field | Value |
+|---|---|
+| Trigger | Two new recipients (N-11), both the studio's own: its feedback service and its GlitchTip |
+| What is processed | Inventory rows L-10 (a bug report the player writes and sends) and L-2 (an error's type and place in our code) |
+| New risks | R-02: a player types health details into a bug report; an error's message names a rule or an ingredient |
+| Mitigations | **Reports:** nothing goes before "Send"; the form asks players to leave out allergies, diets and health; the screen is one word from a fixed list, with the rules screen called "settings" and the Pan and the meal log "other". **Errors:** the message never leaves (`safeError`), nor function names; no request, account or id. Both off in classroom and kids mode, in Family Table mode and once a child has spoken to the Pan; errors also for Global Privacy Control. The page's security policy names the only hosts it may reach |
+| Evidence | `packages/core/src/report/safe-error.test.ts`, `apps/game/src/report/report.test.ts`, `apps/game/build/csp.test.ts`, `apps/api/test/server-reports.test.ts` |
+| Still open | How long both services keep reports **[verify]**; where the team's chat room is hosted **[verify]**; telling players about error reports in the privacy notice (C-30) before `ERRORS_DSN` is filled in; **[lawyer]** the basis for a health detail a player types anyway |
+| Residual risk | **[owner sign-off]** |
 
 #### 2026-11-11: mentor AI with tools (M4)
 

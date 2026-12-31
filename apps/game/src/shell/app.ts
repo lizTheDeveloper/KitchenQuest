@@ -1,5 +1,6 @@
 import { content } from '../content';
 import { mountMentor } from '../mentor';
+import { crashed } from '../report/crashes';
 import type { PlayerStore } from '../state/store';
 import { h } from '../ui/dom';
 import { reducedMotion } from './motion';
@@ -81,7 +82,7 @@ export function mountApp(doc: Document, base: Omit<AppContext, 'navigate'>): voi
       await screen.mount(container, route, ctx);
     } catch (err) {
       const missing = err instanceof RouteNotFound;
-      if (!missing) console.error(err);
+      if (!missing) { console.error(err); crashed(err); }
       if (my !== token) return;
       screen.unmount?.();
       screen = missing ? notFoundScreen() : errorScreen();

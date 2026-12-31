@@ -1,7 +1,7 @@
 {
   "_comment": "Processor register (C-34). Feeds the export (C-7) and the DPIA. Facts marked [verify] are unconfirmed. dpa_status: unknown | needed | signed. Not legal advice. No processor receives user data until reviewed (P-11).",
   "version": 1,
-  "updated": "2026-11-11",
+  "updated": "2026-12-30",
   "processors": [
     {
       "id": "openrouter",
@@ -66,16 +66,30 @@
     {
       "id": "glitchtip",
       "name": "GlitchTip",
-      "purpose": "Error reporting (scrubbed stack traces, route, request id)",
-      "data_categories": ["technical", "no request data, breadcrumbs or email (before_send, C-9)"],
+      "purpose": "Error reporting (the type of error and where in our code it happened)",
+      "data_categories": ["technical", "never the error's message, request data, breadcrumbs, email or account ids (packages/core/src/report/safe-error.ts, C-9)"],
       "country": "self-hosted on Hetzner (EU) [verify; spec says 'the existing GlitchTip']",
       "contact": "internal if self-hosted",
       "dpa_status": "unknown",
       "retention": "unset; proposed 30 days or less",
       "training_use": "none",
       "deletion_api": "project/event deletion in the GlitchTip admin if self-hosted",
-      "status": "planned M2 (C-9)",
+      "status": "built 2026-12-31; off until ERRORS_DSN is filled in",
       "notes": "If self-hosted by Multiverse Games it is not a separate processor, but the host is Hetzner. If a hosted SaaS, a DPA is needed. Confirm who else shares that instance (other Multiverse games) and who can read it."
+    },
+    {
+      "id": "feedback-service",
+      "name": "The studio's feedback service (feedback-api)",
+      "purpose": "Receive the bug reports players write and send",
+      "data_categories": ["free text the player writes (the form asks for no allergies, diets or health)", "kind of bug, screen (a fixed word), game version", "never account or player ids"],
+      "country": "self-hosted by the studio [verify]",
+      "contact": "n/a (our own service)",
+      "dpa_status": "unknown",
+      "retention": "unset [verify]",
+      "training_use": "none",
+      "deletion_api": "by report in our own database; no player can be looked up",
+      "status": "built 2026-12-31",
+      "notes": "Inventory row L-10. Its rate limit holds the sender's IP address in memory only. It posts new reports to the team's chat room [verify where that is hosted]."
     },
     {
       "id": "pixellab",
