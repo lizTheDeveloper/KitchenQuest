@@ -16,7 +16,7 @@ function start(o: { search?: string; familyTable?: boolean } = {}) {
   window.happyDOM.setURL(`https://play.multiversegames.ai/kitchen-quest/${o.search ?? ''}#/kitchen`);
   store = createStore(null);
   if (o.familyTable) familyTable(true);
-  startReport(store, window as never, DSN);
+  startReport(store, window, DSN);
 }
 const familyTable = (on: boolean) => { store.update((s) => ({ ...s, settings: { ...s.settings, familyTable: on } })); };
 const foot = () => document.getElementById('foot')!;
@@ -27,7 +27,7 @@ declare global { interface Window { happyDOM: { setURL(url: string): void } } }
 beforeEach(() => {
   posts = [];
   Object.defineProperty(navigator, 'webdriver', { value: false, configurable: true }); // happy-dom says true, and robots send nothing
-  vi.stubGlobal('fetch', (url: string, init: RequestInit) => { posts.push({ url, body: String(init.body) }); return Promise.resolve(new Response('{}', { status: 201 })); });
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) => { posts.push({ url, body: init.body as string }); return Promise.resolve(new Response('{}', { status: 201 })); });
 });
 
 describe('the screen a report names', () => {
