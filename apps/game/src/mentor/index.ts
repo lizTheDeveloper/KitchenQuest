@@ -3,6 +3,7 @@ import { createApiClient, type ApiClient } from '../api/client';
 import { content, graph } from '../content';
 import type { PlayerState, PlayerStore } from '../state/store';
 import type { LineBank } from '../content/types';
+import { pageMode } from '../mode';
 import { reducedMotion } from '../shell/motion';
 import { parseRoute } from '../shell/router';
 import { greetingTrigger } from '../world/greeting';
@@ -63,6 +64,12 @@ export function backendKind(s: Pick<PlayerState, 'account' | 'settings'>): 'scri
   if (s.settings.familyTable) return 'scripted';
   return s.account !== null && s.settings.aiMentor ? 'ai' : 'scripted';
 }
+
+/**
+ * Lines and chips only: no text box, no interview about allergies and no AI. Family Table mode (§19), and classroom mode,
+ * where nobody should be typing about their health at the Pan.
+ */
+const chipsOnly = (s: Pick<PlayerState, 'settings'>): boolean => s.settings.familyTable || pageMode() !== null;
 
 /** What the player is looking at, for the turn request: the route name and, on a dish, its slug. */
 export function screenOf(hash: string): TurnRequest['screen'] {
@@ -153,7 +160,7 @@ export function mountMentor(
 
   let current: { panel: MentorPanel; backend: MentorBackend; familyTable: boolean; resetChild: () => void } | null = null;
   const build = () => {
-    const familyTable = store.get().settings.familyTable;
+    const familyTable = chipsOnly(store.get());
     let conversation: ConversationRef | null = null;
     // m-4: ONE child flag for the panel's conversation, read by the local safety check, the scripted engine, the
     // intake and the panel. A backend switch keeps it (the conversation on screen is the same); clearing forgets it.
@@ -231,7 +238,7 @@ export function mountMentor(
   };
   build();
   store.subscribe((s) => {
-    if (current === null || s.settings.familyTable === current.familyTable) return;
+    if (current === null || chipsOnly(s) === current.familyTable) return;
     const wasOpen = current.panel.isOpen();
     current.panel.destroy();
     current.backend.dispose?.();

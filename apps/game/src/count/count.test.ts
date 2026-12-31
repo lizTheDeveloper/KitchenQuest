@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ProgressEvent } from '@kitchenquest/core/engine';
 import type { PlayerStore } from '../state/store';
-import { countEvent, counted, startCount } from './count';
+import { startCount } from './count';
+import { countEvent, counted } from './events';
 
 interface Sent { name?: string; data?: Record<string, unknown>; url: string; title: string }
 const HOST = 'play.multiversegames.ai';

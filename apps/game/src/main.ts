@@ -2,18 +2,18 @@ import './styles/tokens.css';
 import './styles/components.css';
 import { watchAccount } from './api/account';
 import { kqScope } from './base';
-import { startCount } from './count/count';
 import { createApiClient } from './api/client';
 import { registerKitchenScreen } from './kitchen/kitchen-screen';
 import { captureInstallPrompt } from './pwa/install';
 import { deleteOfflineCopy, noteWaitingUpdate, registerServiceWorker, skipServiceWorkerOnce, takeServiceWorkerSkip } from './pwa/register';
 import { registerRulesScreen } from './rules';
 import { initProgress } from './progress';
+import { pageMode } from './mode';
 import { mountApp, registerScreen } from './shell/app';
 import { lazyScreen } from './shell/lazy';
 import { SCREEN_TITLES } from './shell/titles';
 import { registerPlaceholderScreens } from './shell/screens';
-import { createStore, safeLocalStorage } from './state/store';
+import { createStore, playerStorage } from './state/store';
 
 registerPlaceholderScreens();
 const api = createApiClient();
@@ -37,19 +37,25 @@ registerScreen('stalls', () => lazyScreen(SCREEN_TITLES.stalls, async () => (awa
 registerScreen('stall', () => lazyScreen(SCREEN_TITLES.stall, async () => (await import('./market/stall-screen')).stallScreen({ client: api })));
 const session = (() => { try { return window.sessionStorage; } catch { return null; } })();
 // Wiped by "Delete everything" in another tab: reload onto the fresh state, without bringing the worker back.
-const store = createStore(safeLocalStorage(), window, () => { skipServiceWorkerOnce(session); window.location.reload(); });
+const store = createStore(playerStorage(), window, () => { skipServiceWorkerOnce(session); window.location.reload(); });
 // Progress (M5 Step 9): the device log, and its one upload on sign-in. Its code loads with the first screen that needs it.
 initProgress(api, store, window);
 mountApp(document, { store, now: () => new Date() });
 // Visit counts, on the play site only: never the rules or anything about health (count/count.ts).
-startCount(store, window);
+// Loaded on its own, so first paint doesn't carry it, and not at all in classroom mode. If it can't load, nothing is counted.
+if (pageMode() === null) void import('./count/count').then((m) => { m.startCount(store, window); }, () => undefined);
 
 // Who is signed in, and their rules: on start, when the connection comes back and when the app is shown again.
 // Nothing else calls the API on load; a sign-in token in this page's address is never read here (only /auth/verify does, on a tap).
 watchAccount(api, store, window, document);
 
 captureInstallPrompt(window);
+// Classroom mode installs nothing on a shared computer: no offline copy is made, and one already there is left alone.
+if (pageMode() === null) startOfflineCopy();
+
 // Right after "Delete everything" (in this tab or another) this load stays without the offline copy. A worker
 // that came back meanwhile (another tab's registration still in flight during the delete) is removed again.
-if (takeServiceWorkerSkip(session)) void deleteOfflineCopy(navigator, 'caches' in window ? window.caches : undefined, kqScope(location.origin));
-else void registerServiceWorker(navigator, import.meta.env.PROD).then((reg) => { if (reg) noteWaitingUpdate(document, reg, navigator); });
+function startOfflineCopy(): void {
+  if (takeServiceWorkerSkip(session)) void deleteOfflineCopy(navigator, 'caches' in window ? window.caches : undefined, kqScope(location.origin));
+  else void registerServiceWorker(navigator, import.meta.env.PROD).then((reg) => { if (reg) noteWaitingUpdate(document, reg, navigator); });
+}
