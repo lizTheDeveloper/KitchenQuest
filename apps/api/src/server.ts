@@ -10,8 +10,10 @@ import { loggerOptions } from './logging/redact.js';
 import { evaluatedAi } from './mentor/eval-gate.js';
 import { LogMailer, SmtpMailer } from './mail/mailer.js';
 import { SendGridMailer } from './mail/sendgrid.js';
+import { reportRequestErrors, startServerReports } from './report/server-reports.js';
 import type { Mailer } from './types.js';
 
+startServerReports(process.env); // first: a crash at boot is reported too
 const config = loadConfig(process.env);
 
 // loadConfig guarantees smtpUrl (MAILER=smtp), sendgridApiKey (MAILER=sendgrid) and mailFrom (both), and in production
@@ -44,6 +46,7 @@ const app = await buildApp({
   logger: loggerOptions(process.env.LOG_LEVEL ?? 'info'),
 });
 
+reportRequestErrors(app);
 for (const e of gateErrors) app.log.error(e.obj, e.msg);
 if (ai && process.env.NODE_ENV !== 'production') app.log.warn('AI enabled outside production: synthetic data only (P-11)');
 

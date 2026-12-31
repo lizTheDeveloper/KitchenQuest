@@ -10,11 +10,15 @@ export interface ChildFlag {
   reset(): void;
 }
 
+let seen = false;
+/** Whether a child has spoken on this page since it loaded, in any conversation: then there is no bug form and no error report. */
+export const childSeen = (): boolean => seen;
+
 export function createChildFlag(): ChildFlag {
   let on = false;
   return {
     get on() { return on; },
-    set() { on = true; },
+    set() { on = seen = true; },
     reset() { on = false; },
   };
 }

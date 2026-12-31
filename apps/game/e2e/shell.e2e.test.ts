@@ -57,6 +57,21 @@ describe('app shell', () => {
     expect(app.requests.some((u) => u.startsWith(base) && /atkinson.*\.woff2$/.test(u))).toBe(true);
   });
 
+  it('the bug form loads when it is asked for, sends nothing by itself, and Escape gives focus back', async () => {
+    app = await openApp('/#/map');
+    const { page } = app;
+    const button = page.getByRole('button', { name: 'Report a bug' });
+    await button.click();
+    await page.getByRole('dialog', { name: 'Report a bug' }).waitFor();
+    await expectNoA11yViolations(page, 'bug form');
+    await page.keyboard.press('Escape');
+    expect(await button.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(offOrigin(app.requests, inject('baseUrl'))).toEqual([]);
+    await page.goto(new URL('?mode=kids', inject('baseUrl')).toString());
+    await page.locator('#foot').waitFor({ state: 'attached' });
+    expect(await page.getByRole('button', { name: 'Report a bug' }).count()).toBe(0);
+  });
+
   it('persists the settings toggle across reload', async () => {
     app = await openApp('/#/settings');
     const { page } = app;
@@ -81,11 +96,13 @@ describe('app shell', () => {
     await expectNoA11yViolations(app.page, '#/settings');
   });
 
-  it('ships a CSP with no third-party hosts that the browser enforces', async () => {
+  it('ships a CSP that names no host but the studio\'s own two services, only to connect to, and that the browser enforces', async () => {
     app = await openApp('/');
     const csp = await app.page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
     expect(csp).toContain("default-src 'self'");
-    expect(csp).not.toMatch(/https?:/);
+    expect(csp!.split('; ').filter((d) => /https?:/.test(d))).toEqual([
+      "connect-src 'self' https://feedback.multiversegames.ai https://feedback.multiversestudios.xyz https://errors.multiversegames.ai",
+    ]);
     const violated = await app.page.evaluate(() => new Promise<string>((resolve) => {
       document.addEventListener('securitypolicyviolation', (e) => resolve(e.violatedDirective), { once: true });
       const img = new Image();

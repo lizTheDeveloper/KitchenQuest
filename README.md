@@ -133,6 +133,13 @@ A checklist for every production deploy:
 - [ ] `docs/compliance/` (`notices/`, `processors.json`) ships in the image: the API reads both at boot.
 - [ ] The game's nginx (`apps/game/deploy/nginx.conf`) sends the security headers in `apps/game/deploy/`; the image copies them in.
 
+### Bug reports and error reports
+
+- **Bug reports.** "Report a bug", at the foot of every screen, sends what the player writes to the studio's feedback service (`feedback.multiversegames.ai`, game `kitchen-quest`), with the kind of bug, the screen as one fixed word and the version. The rules screen is reported as "settings", the Pan and the meal log as "other" (`apps/game/src/report/report.ts`).
+- **Error reports.** Crashes on the page and 500s of the API go to the game's own GlitchTip project (`errors.multiversegames.ai`): the error's type and place in our code, never its message (`packages/core/src/report/`). They are off until that project exists and its address is in `ERRORS_DSN` (`packages/core/src/report/errors-dsn.ts`).
+- Both are off in classroom and kids mode, in Family Table mode, and once a child has spoken to the Pan on the page. What each may hold is in `docs/compliance/data-inventory.md`, L-2 and L-10: change that first.
+- The two `folkfork-*.js` files are copies from `multiverse_games/shared/game-kit`. Don't edit them here.
+
 ### Backups
 
 Nightly since 2026-12-15, on the games server.
@@ -199,6 +206,7 @@ apps/game/                # Phaser game + HTML overlays, a PWA (@kitchenquest/ga
   src/week/               # the plan, the market list, Use-It-Up (M5); amounts, stock swaps, season notes (M6)
   src/market/             # the market hub, the stalls and their rounds (M6, a lazy chunk)
   src/book/               # the Recipe Book, margin notes, the after-cook slips (M5)
+  src/report/             # "Report a bug" and error reports (lazy chunks)
   src/pwa/                # service worker and install prompts
   src/api/                # M2 API client
   src/auth/               # the /auth/verify page
